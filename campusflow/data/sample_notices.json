@@ -1,0 +1,26 @@
+[
+  {
+    "id": "not-001",
+    "title": "Placement Drive Registration Open",
+    "content": "All final year students are requested to register for the upcoming Placement Drive by November 15th. Detailed guidelines and company lists are available at the placement cell.",
+    "category": "Academic",
+    "posted_by": "Placement Office",
+    "date": "2024-11-01"
+  },
+  {
+    "id": "not-002",
+    "title": "New Library Timing Guidelines",
+    "content": "Starting Monday, the Central Library will remain open from 8:00 AM to 12:00 midnight on weekdays. Entry after 10:00 PM requires a valid Student ID card.",
+    "category": "Admin",
+    "posted_by": "Library Director",
+    "date": "2024-11-02"
+  },
+  {
+    "id": "not-003",
+    "title": "Annual Hostel Guidelines & Curfew Update",
+    "content": "All hostel inmates must comply with the night curfew timings of 10:30 PM. Late entries must be approved in writing by the Warden.",
+    "category": "Admin",
+    "posted_by": "Dean Student Affairs",
+    "date": "2024-10-28"
+  }
+]

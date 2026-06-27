@@ -1,0 +1,109 @@
+import os
+os.environ["LLM_PROVIDER"] = "ollama"
+
+import pytest
+import json
+from unittest.mock import patch, MagicMock
+from app import app
+from db.database import get_db_session, init_db
+from db.models import Registration, Event
+from datetime import datetime
+
+
+@pytest.fixture
+def client():
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        yield client
+
+
+@pytest.fixture(scope="module", autouse=True)
+def setup_api_test_db():
+    init_db()
+    session = get_db_session()
+    session.query(Registration).delete()
+    session.query(Event).delete()
+    session.commit()
+    
+    # Add a mock event and registration for testing
+    ev = Event(
+        id="EVT_API",
+        title="API Test Event",
+        category="Seminar",
+        start_time=datetime(2024, 11, 8, 10, 0),
+        end_time=datetime(2024, 11, 8, 12, 0),
+        venue="Online",
+        organizer="API Team",
+        max_capacity=50,
+        registered_count=1,
+        registration_open=True
+    )
+    reg = Registration(
+        student_id="STU_API",
+        event_id="EVT_API",
+        registered_at=datetime.utcnow(),
+        status="confirmed"
+    )
+    session.add(ev)
+    session.add(reg)
+    session.commit()
+    session.close()
+
+
+def test_health_endpoint(client):
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    data = json.loads(response.data)
+    assert data["status"] == "ok"
+    assert data["service"] == "CampusFlow"
+
+
+def test_get_registrations_endpoint(client):
+    response = client.get("/api/registrations/STU_API")
+    assert response.status_code == 200
+    data = json.loads(response.data)
+    assert len(data) == 1
+    assert data[0]["event_id"] == "EVT_API"
+    assert data[0]["status"] == "confirmed"
+
+
+@patch("api.routes.campusflow_graph")
+def test_chat_endpoint(mock_graph, client):
+    mock_graph.invoke.return_value = {
+        "final_response": "Hello Student, how can I help you?",
+        "session_id": "test-session-123",
+        "response_metadata": {
+            "tools_used": [],
+            "iterations": 1,
+            "session_id": "test-session-123",
+            "student_id": "STU001"
+        }
+    }
+    
+    payload = {
+        "student_id": "STU001",
+        "student_name": "Test User",
+        "message": "Hi",
+        "session_id": "test-session-123"
+    }
+    
+    response = client.post("/api/chat", json=payload)
+    assert response.status_code == 200
+    data = json.loads(response.data)
+    assert data["response"] == "Hello Student, how can I help you?"
+    assert data["session_id"] == "test-session-123"
+    assert "metadata" in data
+
+
+@patch("ingest.noticeboard_ingestor.ingest_notices")
+@patch("ingest.email_ingestor.ingest_emails")
+def test_admin_ingest_endpoint(mock_ingest_emails, mock_ingest_notices, client):
+    mock_ingest_notices.return_value = 3
+    mock_ingest_emails.return_value = 2
+    
+    response = client.post("/api/admin/ingest")
+    assert response.status_code == 200
+    data = json.loads(response.data)
+    assert data["status"] == "success"
+    assert data["notices_ingested"] == 3
+    assert data["emails_ingested"] == 2

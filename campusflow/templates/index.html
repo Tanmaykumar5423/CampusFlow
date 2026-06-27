@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusFlow - Student Agent Portal</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #09090b;
+            --bg-mesh: radial-gradient(at 0% 0%, rgba(30, 27, 75, 0.4) 0, transparent 50%),
+                       radial-gradient(at 50% 0%, rgba(15, 23, 42, 0.5) 0, transparent 50%),
+                       radial-gradient(at 100% 0%, rgba(88, 28, 135, 0.3) 0, transparent 50%),
+                       radial-gradient(at 50% 100%, rgba(8, 47, 73, 0.4) 0, transparent 50%),
+                       #09090b;
+            --glass-bg: rgba(18, 18, 24, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --glass-border-active: rgba(255, 255, 255, 0.12);
+            --neon-blue: #38bdf8;
+            --neon-blue-glow: rgba(56, 189, 248, 0.3);
+            --neon-purple: #c084fc;
+            --neon-purple-glow: rgba(192, 132, 252, 0.3);
+            --neon-pink: #f472b6;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-mesh);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Ambient background glow elements */
+        .glowing-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.15;
+            transition: all 1s ease-in-out;
+        }
+
+        .blob-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--neon-blue);
+            top: 10%;
+            left: 15%;
+        }
+
+        .blob-2 {
+            width: 500px;
+            height: 500px;
+            background: var(--neon-purple);
+            bottom: 10%;
+            right: 15%;
+        }
+
+        /* Single Page App Views */
+        .view-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: scale(0.98) translateY(10px);
+            z-index: 1;
+        }
+
+        .view-container.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1) translateY(0);
+            z-index: 2;
+        }
+
+        /* ==================== LOGIN VIEW ==================== */
+        #login-view {
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, rgba(15, 12, 30, 0.4) 0%, rgba(9, 9, 11, 0.9) 100%);
+        }
+
+        .login-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.75rem;
+            padding: 3rem 2.5rem;
+            width: 100%;
+            max-width: 440px;
+            backdrop-filter: blur(24px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        .login-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 1.75rem;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.3) 0%, rgba(192, 132, 252, 0.3) 50%, transparent 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .login-header {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .login-logo {
+            font-size: 3rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .login-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .login-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1.15rem;
+            color: var(--text-muted);
+            font-size: 1rem;
+            transition: color 0.2s ease;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.85rem;
+            padding: 0.85rem 1rem 0.85rem 2.75rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .form-select {
+            width: 100%;
+            background: rgba(18, 18, 24, 0.85);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.85rem;
+            padding: 0.85rem 1rem 0.85rem 2.75rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            transition: all 0.2s ease;
+        }
+
+        .input-group::after {
+            content: '\f107';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 1.15rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: var(--neon-blue);
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: 0 0 15px var(--neon-blue-glow);
+        }
+
+        .form-input:focus + .input-icon, .form-select:focus + .input-icon {
+            color: var(--neon-blue);
+        }
+
+        .login-btn {
+            background: linear-gradient(135deg, var(--neon-blue) 0%, var(--neon-purple) 100%);
+            color: white;
+            border: none;
+            border-radius: 0.85rem;
+            padding: 1rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(192, 132, 252, 0.4);
+            letter-spacing: 0.02em;
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+
+        /* ==================== PORTAL VIEW ==================== */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: rgba(9, 9, 11, 0.6);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo i {
+            -webkit-text-fill-color: initial;
+            color: var(--neon-blue);
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            color: var(--danger);
+            padding: 0.45rem 0.85rem;
+            border-radius: 9999px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .logout-btn:hover {
+            background: rgba(248, 113, 113, 0.1);
+            border-color: var(--danger);
+        }
+
+        .main-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 310px 1fr 360px;
+            gap: 1.25rem;
+            padding: 1.25rem;
+            max-width: 1650px;
+            margin: 0 auto;
+            width: 100%;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+
+        /* Sidebar Panels */
+        .panel {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            backdrop-filter: blur(24px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.3s ease;
+        }
+
+        .panel:hover {
+            border-color: var(--glass-border-active);
+        }
+
+        .panel-header {
+            padding: 1.15rem 1.35rem;
+            border-bottom: 1px solid var(--glass-border);
+            font-weight: 700;
+            font-size: 0.85rem;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* Dynamic Visual Calendar */
+        .calendar-widget {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .calendar-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.85rem;
+            padding: 0.75rem;
+        }
+
+        .calendar-hour-block {
+            display: grid;
+            grid-template-columns: 50px 1fr;
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 48px;
+            position: relative;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .calendar-hour-block:last-child {
+            border-bottom: none;
+        }
+
+        .calendar-time {
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: right;
+            padding-right: 0.25rem;
+        }
+
+        .calendar-event-slot {
+            border-radius: 0.5rem;
+            padding: 0.45rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            line-height: 1.3;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .calendar-event-slot.class {
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: var(--neon-blue);
+        }
+
+        .calendar-event-slot.lab {
+            background: rgba(192, 132, 252, 0.12);
+            border: 1px solid rgba(192, 132, 252, 0.3);
+            color: var(--neon-purple);
+        }
+
+        .calendar-event-slot.personal {
+            background: rgba(244, 114, 182, 0.12);
+            border: 1px solid rgba(244, 114, 182, 0.3);
+            color: var(--neon-pink);
+        }
+
+        .calendar-event-slot.workshop-registered {
+            background: rgba(52, 211, 153, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            color: var(--success);
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.15);
+        }
+
+        .calendar-event-slot.empty {
+            color: var(--text-muted);
+            font-style: italic;
+            border: 1px dashed rgba(255, 255, 255, 0.03);
+            padding: 0.35rem 0.5rem;
+        }
+
+        .calendar-event-slot:hover:not(.empty) {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Profile card */
+        .profile-card {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 1.15rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .profile-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
+        }
+
+        .profile-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+
+        .profile-name {
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .profile-id {
+            color: var(--neon-blue);
+            font-size: 0.8rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        /* Chat area (center) */
+        .chat-panel {
+            grid-column: 2;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .message {
+            display: flex;
+            gap: 1rem;
+            max-width: 82%;
+            animation: messageFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes messageFadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.student {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message.agent {
+            align-self: flex-start;
+        }
+
+        .message-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+        }
+
+        .message.student .message-avatar {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            color: var(--neon-blue);
+        }
+
+        .message.agent .message-avatar {
+            background: rgba(192, 132, 252, 0.1);
+            border: 1px solid rgba(192, 132, 252, 0.2);
+            color: var(--neon-purple);
+        }
+
+        .message-bubble {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            padding: 0.95rem 1.25rem;
+            border-radius: 1.15rem;
+            font-size: 0.925rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
+        }
+
+        .message.student .message-bubble {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(192, 132, 252, 0.08) 100%);
+            border-color: rgba(56, 189, 248, 0.2);
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .message.agent .message-bubble {
+            background: rgba(20, 20, 28, 0.7);
+            border-color: var(--glass-border);
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        /* Nested Accordion for Tool Traces */
+        .agent-reasoning-accordion {
+            margin-top: 0.85rem;
+            border: 1px solid rgba(192, 132, 252, 0.2);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            background: rgba(15, 12, 30, 0.4);
+            max-width: 100%;
+        }
+
+        .accordion-header {
+            padding: 0.65rem 0.85rem;
+            background: rgba(192, 132, 252, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--neon-purple);
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+
+        .accordion-header:hover {
+            background: rgba(192, 132, 252, 0.1);
+        }
+
+        .accordion-content {
+            display: none;
+            padding: 0.85rem;
+            border-top: 1px solid rgba(192, 132, 252, 0.15);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.725rem;
+            color: #e2e8f0;
+            max-height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.45;
+        }
+
+        .accordion-content.active {
+            display: block;
+        }
+
+        .accordion-tool-badge {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--neon-blue);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            margin-right: 0.25rem;
+            font-family: inherit;
+        }
+
+        /* Input actions */
+        .chat-input-area {
+            padding: 1.15rem 1.5rem;
+            border-top: 1px solid var(--glass-border);
+            background: rgba(9, 9, 11, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .chat-suggestions {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.25rem;
+        }
+
+        .suggestion-chip {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            padding: 0.45rem 0.95rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(56, 189, 248, 0.08);
+            border-color: rgba(56, 189, 248, 0.25);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.95rem;
+            padding: 0.95rem 1.35rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .chat-input:focus {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue-glow);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--neon-blue) 0%, var(--neon-purple) 100%);
+            border: none;
+            color: white;
+            padding: 0 1.5rem;
+            border-radius: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.2);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(192, 132, 252, 0.35);
+        }
+
+        /* Right Panel: Tabs, Search and Lists */
+        .right-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 1.1rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .tab-btn.active {
+            color: var(--neon-blue);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--neon-blue);
+            box-shadow: 0 0 8px var(--neon-blue);
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 0.5rem;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.75rem;
+            padding: 0.65rem 1rem 0.65rem 2.25rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.825rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--neon-blue);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        /* List Item Styling */
+        .list-item {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.85rem;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .list-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(56, 189, 248, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .list-item-title {
+            font-weight: 700;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            margin-bottom: 0.35rem;
+            line-height: 1.3;
+        }
+
+        .list-item-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .list-item-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            margin-top: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--neon-blue);
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border: 1px solid rgba(56, 189, 248, 0.15);
+        }
+
+
+        /* ==================== DETAILS MODAL ==================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: #121218;
+            border: 1px solid var(--glass-border-active);
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .modal-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            overflow-y: auto;
+            max-height: 380px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .modal-meta-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--glass-border);
+            border-radius: 0.85rem;
+            padding: 0.85rem 1rem;
+            font-size: 0.8rem;
+        }
+
+        .modal-meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .modal-meta-label {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+        }
+
+        .modal-meta-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Typewriter text on Login description */
+        .typing-loader {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 0.5rem 1rem;
+        }
+
+        .typing-loader span {
+            width: 6px;
+            height: 6px;
+            background: var(--neon-purple);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-loader span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-loader span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+    </style>
+</head>
+<body>
+    <!-- Glow elements -->
+    <div class="glowing-blob blob-1" id="glow-1"></div>
+    <div class="glowing-blob blob-2" id="glow-2"></div>
+
+    <!-- ==================== VIEW 1: LOGIN ==================== -->
+    <div class="view-container active" id="login-view">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo"><i class="fa-solid fa-wind"></i></div>
+                <h2 class="login-title">CampusFlow</h2>
+                <p class="login-subtitle">Autonomous AI Student Agent Portal</p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Select Student Profile</label>
+                <div class="input-group">
+                    <i class="fa-solid fa-user-graduate input-icon"></i>
+                    <select id="login-student-select" class="form-select" onchange="toggleCustomInput()">
+                        <option value="STU001" data-name="Arjun Mehta" data-initials="AM">Arjun Mehta (STU001)</option>
+                        <option value="STU002" data-name="Priya Sharma" data-initials="PS">Priya Sharma (STU002)</option>
+                        <option value="custom">-- Enter Custom Student ID --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Optional Custom Student ID inputs -->
+            <div class="form-group" id="custom-student-group" style="display: none;">
+                <label class="form-label">Enter Details</label>
+                <div class="input-group" style="margin-bottom: 0.5rem;">
+                    <i class="fa-solid fa-id-badge input-icon"></i>
+                    <input type="text" id="custom-student-id" class="form-input" placeholder="e.g. STU003">
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-signature input-icon"></i>
+                    <input type="text" id="custom-student-name" class="form-input" placeholder="e.g. Rahul Sen">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Passcode</label>
+                <div class="input-group">
+                    <i class="fa-solid fa-lock input-icon"></i>
+                    <input type="password" id="login-passcode" class="form-input" placeholder="••••••••" value="123456">
+                </div>
+            </div>
+
+            <button class="login-btn" onclick="performLogin()">
+                <span>Access Student Portal</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 2: PORTAL ==================== -->
+    <div class="view-container" id="portal-view">
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-wind"></i>
+                <span>CampusFlow</span>
+            </div>
+            <div class="header-actions">
+                <div style="font-size: 0.8rem; color: var(--text-secondary); display: flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.03); padding: 0.35rem 0.85rem; border-radius: 9999px; border: 1px solid var(--glass-border);">
+                    <span style="width: 8px; height: 8px; background: var(--success); border-radius: 50%; display: inline-block; box-shadow: 0 0 6px var(--success);"></span>
+                    <span>Agent Loop Connected</span>
+                </div>
+                <button class="logout-btn" onclick="performLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- Left Column: Profile Card & Dynamic Visual Scheduler -->
+            <div class="panel">
+                <div class="panel-header">
+                    <i class="fa-solid fa-calendar-day"></i> Campus Schedule
+                </div>
+                <div class="panel-content">
+                    <div class="profile-card">
+                        <div class="profile-avatar" id="portal-profile-avatar">AM</div>
+                        <div class="profile-details">
+                            <span class="profile-name" id="portal-profile-name">Arjun Mehta</span>
+                            <span class="profile-id" id="portal-profile-id">STU001</span>
+                        </div>
+                    </div>
+
+                    <!-- Visual Scheduler Grid -->
+                    <div class="calendar-widget">
+                        <div class="calendar-header">
+                            <span>FRIDAY, NOV 8TH</span>
+                            <span style="color: var(--neon-purple); font-size: 0.75rem;">Timetable</span>
+                        </div>
+                        <div class="calendar-grid" id="calendar-day-grid">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+
+                    <h4 style="font-size: 0.75rem; font-weight: 700; color: var(--neon-purple); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.5rem;">Registered Events</h4>
+                    <div id="portal-registrations-list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <!-- Dynamically filled -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Column: Main Chat Window -->
+            <div class="panel chat-panel">
+                <div class="panel-header" style="justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fa-solid fa-microchip"></i> <span>Autonomous Agent Loop</span>
+                    </div>
+                    <div id="active-model-label" style="font-size: 0.75rem; color: var(--text-secondary); font-family: monospace; background: rgba(255,255,255,0.03); padding: 0.2rem 0.5rem; border-radius: 4px;">Ollama Local: llama3</div>
+                </div>
+                <div class="chat-messages" id="portal-chat-messages">
+                    <div class="message agent">
+                        <div class="message-avatar"><i class="fa-solid fa-robot"></i></div>
+                        <div class="message-bubble">Hello! I am CampusFlow, your student assistant.
+
+How can I help you today? You can ask me to:
+• Search noticeboards for announcements
+• Look up campus events and workshops
+• Check your class schedule for conflicts
+• Register you for upcoming events</div>
+                    </div>
+                </div>
+                
+                <div class="chat-input-area">
+                    <div class="chat-suggestions">
+                        <div class="suggestion-chip" onclick="applySuggestion('What events are happening this month?')">What events are this month?</div>
+                        <div class="suggestion-chip" onclick="applySuggestion('Is there anything from the Dean\'s office this week?')">Find emails from Dean</div>
+                        <div class="suggestion-chip" onclick="applySuggestion('Register me for the IoT Workshop next Friday')">Register for IoT Workshop</div>
+                        <div class="suggestion-chip" onclick="applySuggestion('Am I free Saturday afternoon?')">Check Saturday conflicts</div>
+                    </div>
+                    <div class="input-wrapper">
+                        <input type="text" class="chat-input" id="portal-chat-input" placeholder="Ask about events, schedules, or registrations..." onkeydown="handleKeyDown(event)">
+                        <button class="send-btn" onclick="sendMessage()">
+                            <span>Send</span>
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Searchable Bulletin (Notices & Emails) -->
+            <div class="panel">
+                <div class="right-tabs">
+                    <button class="tab-btn active" onclick="switchTab('notices')">Noticeboard</button>
+                    <button class="tab-btn" onclick="switchTab('emails')">Emails</button>
+                </div>
+                <div class="panel-content" style="padding: 1rem; gap: 0.75rem;">
+                    
+                    <!-- Search bar -->
+                    <div class="search-container">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" class="search-input" id="right-search" placeholder="Search publications..." oninput="filterLists()">
+                    </div>
+
+                    <!-- Noticeboard Tab -->
+                    <div id="right-tab-notices" class="tab-content active">
+                        <!-- Notice 1 -->
+                        <div class="list-item" onclick="openDetailsModal('Placement Drive Registration Open', 'All final year students are requested to register for the upcoming Placement Drive by November 15th. Detailed guidelines, company lists, and interview formats are available at the placement cell office. Registration must be completed online.', 'Placement Office', 'Academic', 'Nov 01, 2024')">
+                            <div class="list-item-title">Placement Drive Registration Open</div>
+                            <p class="list-item-desc">All final year students must register by Nov 15. Guidelines and company list details available...</p>
+                            <div class="list-item-meta">
+                                <span class="badge">Academic</span>
+                                <span>Nov 01</span>
+                            </div>
+                        </div>
+                        <!-- Notice 2 -->
+                        <div class="list-item" onclick="openDetailsModal('New Library Timing Guidelines', 'Starting Monday, the Central Library will remain open from 8:00 AM to 12:00 midnight on weekdays. Entry after 10:00 PM requires scanning a valid Student ID card at the security turnstiles.', 'Library Director', 'Admin', 'Nov 02, 2024')">
+                            <div class="list-item-title">New Library Timing Guidelines</div>
+                            <p class="list-item-desc">Library open 8:00 AM to midnight on weekdays. Entry after 10 PM requires ID...</p>
+                            <div class="list-item-meta">
+                                <span class="badge">Admin</span>
+                                <span>Nov 02</span>
+                            </div>
+                        </div>
+                        <!-- Notice 3 -->
+                        <div class="list-item" onclick="openDetailsModal('Annual Hostel Guidelines & Curfew Update', 'All hostel inmates must comply with the night curfew timings of 10:30 PM. Late entries due to labs or library sessions must be approved in writing by the Warden beforehand.', 'Dean Student Affairs', 'Admin', 'Oct 28, 2024')">
+                            <div class="list-item-title">Hostel Curfew Update</div>
+                            <p class="list-item-desc">Curfew set at 10:30 PM. Late entries require warden\'s written approval...</p>
+                            <div class="list-item-meta">
+                                <span class="badge">Admin</span>
+                                <span>Oct 28</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Emails Tab -->
+                    <div id="right-tab-emails" class="tab-content">
+                        <!-- Email 1 -->
+                        <div class="list-item" onclick="openDetailsModal('Dean\'s Weekly Digest - Electives & Curfews', 'Dear Students, please note that the registration deadline for winter semester electives has been extended to November 10th. Make sure to complete your registration in the student portal. Also, respect curfew timings of 10:30 PM in hostels.', 'Dean\'s Office <dean@campus.edu>', 'Admin', 'Nov 03, 2024')">
+                            <div class="list-item-title">Dean's Weekly Digest</div>
+                            <p class="list-item-desc">Registration deadline for winter semester electives extended to November 10th...</p>
+                            <div class="list-item-meta">
+                                <span class="badge">Dean Office</span>
+                                <span>Nov 03</span>
+                            </div>
+                        </div>
+                        <!-- Email 2 -->
+                        <div class="list-item" onclick="openDetailsModal('Exciting Cultural Festival and Food Stalls next Saturday', 'Hey everyone! The annual cultural fest is next Saturday. We will have food stalls, live bands, and games starting at 12:00 PM. Event registrations are free. Check it out!', 'Student Council <council@campus.edu>', 'Club', 'Nov 04, 2024')">
+                            <div class="list-item-title">Cultural Festival & Food Stalls</div>
+                            <p class="list-item-desc">Annual fest is next Saturday. Live bands and games starting at 12:00 PM...</p>
+                            <div class="list-item-meta">
+                                <span class="badge">Student Council</span>
+                                <span>Nov 04</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DIALOG/MODAL POPUP ==================== -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeDetailsModal(event)">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-title">Item Title</h3>
+                <button class="modal-close" onclick="closeDetailsModal(event, true)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="modal-content">Detailed content here...</p>
+                
+                <div class="modal-meta-row">
+                    <div class="modal-meta-item">
+                        <span class="modal-meta-label">Origin / Posted By</span>
+                        <span class="modal-meta-value" id="modal-meta-author">Author</span>
+                    </div>
+                    <div class="modal-meta-item">
+                        <span class="modal-meta-label">Category / Date</span>
+                        <span class="modal-meta-value" id="modal-meta-category">Category (Date)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        
+        // Static schedule maps for students
+        const STUDENT_CALENDARS = {
+            'STU001': [
+                { time: '08:00 - 09:50', title: 'Chemistry Lab', type: 'lab' },
+                { time: '10:00 - 12:00', title: 'Free Slot', type: 'empty' },
+                { time: '13:00 - 14:30', title: 'Advanced Database Lecture', type: 'class' },
+                { time: '15:00 - 17:00', title: 'Free Slot', type: 'empty' }
+            ],
+            'STU002': [
+                { time: '08:00 - 09:50', title: 'Free Slot', type: 'empty' },
+                { time: '10:00 - 12:00', title: 'Free Slot', type: 'empty' },
+                { time: '13:00 - 14:30', title: 'Free Slot', type: 'empty' },
+                { time: '15:00 - 17:00', title: 'Free Slot', type: 'empty' }
+            ]
+        };
+
+        let currentStudentId = '';
+        let currentStudentName = '';
+        let activeTab = 'notices';
+
+        // Toggle custom student ID input on login dropdown change
+        function toggleCustomInput() {
+            const select = document.getElementById('login-student-select');
+            const customGroup = document.getElementById('custom-student-group');
+            if (select.value === 'custom') {
+                customGroup.style.display = 'block';
+            } else {
+                customGroup.style.display = 'none';
+            }
+        }
+
+        // Login performance
+        function performLogin() {
+            const select = document.getElementById('login-student-select');
+            const passcode = document.getElementById('login-passcode').value;
+
+            if (!passcode) {
+                alert('Please enter your passcode.');
+                return;
+            }
+
+            if (select.value === 'custom') {
+                const id = document.getElementById('custom-student-id').value.trim();
+                const name = document.getElementById('custom-student-name').value.trim();
+                if (!id || !name) {
+                    alert('Please fill out the custom Student ID and Name.');
+                    return;
+                }
+                currentStudentId = id;
+                currentStudentName = name;
+            } else {
+                currentStudentId = select.value;
+                const option = select.options[select.selectedIndex];
+                currentStudentName = option.getAttribute('data-name');
+            }
+
+            // Update UI elements
+            document.getElementById('portal-profile-name').innerText = currentStudentName;
+            document.getElementById('portal-profile-id').innerText = currentStudentId;
+            
+            const initials = currentStudentName.split(' ').map(n => n[0]).join('');
+            document.getElementById('portal-profile-avatar').innerText = initials;
+
+            // Generate/retrieve static calendar visual blocks
+            buildVisualCalendar();
+
+            // Fetch registrations
+            loadRegistrations();
+
+            // Shift Views
+            document.getElementById('login-view').classList.remove('active');
+            document.getElementById('portal-view').classList.add('active');
+
+            // Shift blob elements dynamically for ambient portal atmosphere
+            document.getElementById('glow-1').style.left = '60%';
+            document.getElementById('glow-2').style.right = '70%';
+
+            appendMessage('agent', `Hi **${currentStudentName}**! I've loaded your schedule and registrations. How can I help you today?`);
+        }
+
+        function performLogout() {
+            currentStudentId = '';
+            currentStudentName = '';
+
+            // Reset chat
+            const container = document.getElementById('portal-chat-messages');
+            container.innerHTML = `
+                <div class="message agent">
+                    <div class="message-avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="message-bubble">Hello! I am CampusFlow, your student assistant.
+
+How can I help you today? You can ask me to:
+• Search noticeboards for announcements
+• Look up campus events and workshops
+• Check your class schedule for conflicts
+• Register you for upcoming events</div>
+                </div>
+            `;
+
+            // Reset forms
+            document.getElementById('login-passcode').value = '123456';
+            document.getElementById('login-student-select').selectedIndex = 0;
+            document.getElementById('custom-student-group').style.display = 'none';
+
+            // Shift Views
+            document.getElementById('portal-view').classList.remove('active');
+            document.getElementById('login-view').classList.add('active');
+
+            // Revert blob elements
+            document.getElementById('glow-1').style.left = '15%';
+            document.getElementById('glow-2').style.right = '15%';
+        }
+
+        // Visual schedule representation
+        function buildVisualCalendar(registeredEvents = []) {
+            const container = document.getElementById('calendar-day-grid');
+            container.innerHTML = '';
+
+            // Get default blocks or empty array
+            const blocks = STUDENT_CALENDARS[currentStudentId] || [
+                { time: '08:00 - 09:50', title: 'Free Slot', type: 'empty' },
+                { time: '10:00 - 12:00', title: 'Free Slot', type: 'empty' },
+                { time: '13:00 - 14:30', title: 'Free Slot', type: 'empty' },
+                { time: '15:00 - 17:00', title: 'Free Slot', type: 'empty' }
+            ];
+
+            blocks.forEach(block => {
+                let blockType = block.type;
+                let blockTitle = block.title;
+                
+                // If student is registered for EVT042 (IoT Workshop), and this is the 10:00-12:00 slot, update visually!
+                const isRegisteredForIoT = registeredEvents.some(reg => reg.event_id === 'EVT042' || reg.event_id.toLowerCase().includes('evt042'));
+                if (isRegisteredForIoT && block.time === '10:00 - 12:00') {
+                    blockType = 'workshop-registered';
+                    blockTitle = '⭐ Registered: IoT Workshop';
+                }
+
+                const blockDiv = document.createElement('div');
+                blockDiv.className = 'calendar-hour-block';
+                
+                blockDiv.innerHTML = `
+                    <div class="calendar-time">${block.time.split(' - ')[0]}</div>
+                    <div class="calendar-event-slot ${blockType}" onclick="showCalendarBlockDetail('${blockTitle}', '${block.time}', '${blockType}')">
+                        ${blockTitle}
+                    </div>
+                `;
+                container.appendChild(blockDiv);
+            });
+        }
+
+        function showCalendarBlockDetail(title, time, type) {
+            if (type === 'empty') return;
+            openDetailsModal(
+                title, 
+                `This is a scheduled ${type.toUpperCase()} block on your personal calendar spanning ${time}. Make sure you check this slot before registering for conflicting events.`, 
+                'Registrar System', 
+                type.toUpperCase(), 
+                'Academic Timetable'
+            );
+        }
+
+        // Tab switcher
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (tabId === 'notices') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('right-tab-notices').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('right-tab-emails').classList.add('active');
+            }
+            filterLists(); // Re-filter on tab change
+        }
+
+        // Live filtration logic
+        function filterLists() {
+            const query = document.getElementById('right-search').value.toLowerCase().trim();
+            const activeTabContent = document.querySelector('.tab-content.active');
+            const items = activeTabContent.querySelectorAll('.list-item');
+
+            items.forEach(item => {
+                const title = item.querySelector('.list-item-title').innerText.toLowerCase();
+                const desc = item.querySelector('.list-item-desc').innerText.toLowerCase();
+                const badge = item.querySelector('.badge').innerText.toLowerCase();
+                
+                if (title.includes(query) || desc.includes(query) || badge.includes(query)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Registrations loaded
+        async function loadRegistrations() {
+            const container = document.getElementById('portal-registrations-list');
+            container.innerHTML = '<div style="font-size: 0.8rem; color: var(--text-secondary); text-align: center;"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/registrations/${currentStudentId}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    container.innerHTML = `<div style="font-size: 0.8rem; color: var(--neon-pink); text-align: center;">Error loading registrations</div>`;
+                    return;
+                }
+                
+                // Redraw calendar visually to reflect registered slots
+                buildVisualCalendar(data);
+
+                if (data.length === 0) {
+                    container.innerHTML = '<div style="font-size: 0.75rem; color: var(--text-muted); text-align: center; border: 1px dashed rgba(255,255,255,0.03); padding: 0.85rem; border-radius: 0.75rem;">No active registrations</div>';
+                    return;
+                }
+                
+                container.innerHTML = data.map(reg => `
+                    <div class="list-item" style="border-left: 3px solid var(--success); padding: 0.75rem 0.85rem;" onclick="openDetailsModal('Event Registration: ${reg.event_id}', 'You are registered for event ID: ${reg.event_id}. You can query this event in the chat to see details like venue, timing, and description.', 'Registrar', '${reg.status.toUpperCase()}', 'Registered on ${new Date(reg.registered_at).toLocaleDateString()}')">
+                        <div class="list-item-title" style="font-size: 0.8rem; margin-bottom: 0.15rem;">${reg.event_id}</div>
+                        <div class="list-item-meta" style="margin-top: 0; font-size: 0.7rem;">
+                            <span style="color: var(--success); font-weight: 700;">● ${reg.status.toUpperCase()}</span>
+                            <span>${new Date(reg.registered_at).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (err) {
+                container.innerHTML = `<div style="font-size: 0.8rem; color: var(--neon-pink); text-align: center;">Failed to connect to API</div>`;
+            }
+        }
+
+        // Modal triggers
+        function openDetailsModal(title, content, author, category, date) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-content').innerText = content;
+            document.getElementById('modal-meta-author').innerText = author;
+            document.getElementById('modal-meta-category').innerText = `${category} (${date})`;
+            
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+
+        function closeDetailsModal(event, forceClose = false) {
+            if (forceClose || event.target === document.getElementById('modal-overlay')) {
+                document.getElementById('modal-overlay').classList.remove('active');
+            }
+        }
+
+        // Suggestions
+        function applySuggestion(text) {
+            document.getElementById('portal-chat-input').value = text;
+            sendMessage();
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Toggle tracing
+        function toggleTrace(element) {
+            const content = element.nextElementSibling;
+            content.classList.toggle('active');
+            const icon = element.querySelector('.fa-chevron-down');
+            if (content.classList.contains('active')) {
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function appendMessage(sender, text, metadata = null) {
+            const container = document.getElementById('portal-chat-messages');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatarDiv = document.createElement('div');
+            avatarDiv.className = 'message-avatar';
+            avatarDiv.innerHTML = sender === 'student' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
+            
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'message-bubble';
+            
+            // Format bold markdown highlights
+            let formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            const textNode = document.createElement('span');
+            textNode.innerHTML = formattedText;
+            bubbleDiv.appendChild(textNode);
+            
+            // Inject agent reasoning accordion if tracing metadata exists
+            if (metadata && metadata.tools_used && metadata.tools_used.length > 0) {
+                const accordionDiv = document.createElement('div');
+                accordionDiv.className = 'agent-reasoning-accordion';
+                
+                let toolBadges = metadata.tools_used.map(t => `<span class="accordion-tool-badge">${t}</span>`).join('');
+                
+                accordionDiv.innerHTML = `
+                    <div class="accordion-header" onclick="toggleTrace(this)">
+                        <span><i class="fa-solid fa-microchip"></i> Agent Execution Trace</span>
+                        <i class="fa-solid fa-chevron-down" style="transition: transform 0.2s;"></i>
+                    </div>
+                    <div class="accordion-content">
+<strong>Reasoning Details:</strong>
+• Invocations: ${metadata.iterations} cycles
+• Tools Called: ${toolBadges}
+• Session Context: ${metadata.session_id}
+                    </div>
+                `;
+                bubbleDiv.appendChild(accordionDiv);
+            }
+            
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(bubbleDiv);
+            container.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('portal-chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            // Append student message
+            appendMessage('student', message);
+            input.value = '';
+            
+            // Show typing indicator
+            const chatMessages = document.getElementById('portal-chat-messages');
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'message agent typing-indicator-wrapper';
+            typingIndicator.innerHTML = `
+                <div class="message-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="message-bubble" style="padding: 0.5rem;">
+                    <div class="typing-loader">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(typingIndicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        student_id: currentStudentId,
+                        student_name: currentStudentName,
+                        message: message
+                    })
+                });
+                
+                // Remove typing indicator
+                typingIndicator.remove();
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    appendMessage('agent', `Sorry, I encountered an error: ${data.error}`);
+                    return;
+                }
+                
+                appendMessage('agent', data.response, data.metadata);
+                
+                // Refresh registrations list in case student registered/conflict status changed
+                loadRegistrations();
+                
+            } catch (err) {
+                typingIndicator.remove();
+                appendMessage('agent', "I'm sorry, but I failed to communicate with the CampusFlow service. Please check if the server is running.");
+            }
+        }
+
+        // Fetch model information on load
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchActiveModel();
+        });
+
+        async function fetchActiveModel() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                if (data.model_name) {
+                    document.getElementById('active-model-label').innerText = `${data.llm_provider}: ${data.model_name}`;
+                }
+            } catch (err) {
+                console.error("Failed to fetch active model details", err);
+            }
+        }
+    </script>
+</body>
+</html>

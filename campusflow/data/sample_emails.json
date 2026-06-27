@@ -1,0 +1,16 @@
+[
+  {
+    "sender": "Dean's Office <dean@campus.edu>",
+    "subject": "Dean's Weekly Digest - Policy Updates and Deadlines",
+    "body_text": "Dear Students, please note that the registration deadline for winter semester electives has been extended to November 10th. Make sure to complete your registration in the student portal. Also, respect curfew timings of 10:30 PM in hostels.",
+    "received_at": "2024-11-03T09:00:00",
+    "category": "Admin"
+  },
+  {
+    "sender": "Student Council <council@campus.edu>",
+    "subject": "Exciting Cultural Festival and Food Stalls next Saturday",
+    "body_text": "Hey everyone! The annual cultural fest is next Saturday. We will have food stalls, live bands, and games starting at 12:00 PM. Event registrations are free. Check it out!",
+    "received_at": "2024-11-04T11:30:00",
+    "category": "Club"
+  }
+]
