@@ -17,4 +17,4 @@ langchain-groq==0.1.5
 alembic==1.13.2
 Flask-Limiter==3.8.0
 gunicorn==22.0.0
-redis==5.0.8
+redis==8.2.1
