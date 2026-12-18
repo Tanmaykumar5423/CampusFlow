@@ -170,16 +170,17 @@ export default function Page() {
         }
     };
     restoreSession();
-    fetchActiveModel();
+    void Promise.resolve().then(fetchActiveModel);
   }, [fetchActiveModel]);
 
   // Fetch registrations whenever user switches to dashboard
   useEffect(() => {
-    if (currentUser) {
+    if (!currentUser) return;
+    void Promise.resolve().then(() => {
       loadRegistrations();
       loadDashboardData();
       loadChatHistory();
-    }
+    });
   }, [currentUser, loadRegistrations, loadDashboardData, loadChatHistory]);
 
   // Auto-scroll messages
