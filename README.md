@@ -31,7 +31,7 @@ cp .env.example .env
 python app.py
 ```
 
-Flask listens on `http://127.0.0.1:5050` by default. Startup applies Alembic migrations automatically.
+Flask listens on `http://127.0.0.1:5050` by default. Running `python app.py` applies Alembic migrations before starting Flask. For Gunicorn, apply migrations explicitly before starting workers.
 
 ### Frontend
 
@@ -113,6 +113,7 @@ Do not use Flask's development server in production. Configure strong secrets, R
 
 ```bash
 cd campusflow
+python -m db.database
 gunicorn --workers 2 --bind 127.0.0.1:5050 app:app
 ```
 
