@@ -11,7 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from agent.graph import campusflow_graph
 from agent.state import AgentState
 from api.auth import clear_session_cookie, issue_session, require_auth, set_session_cookie
-from config import ADMIN_API_TOKEN
+from config import ADMIN_API_TOKEN, FLASK_ENV, REGISTRATION_INVITE_CODE
 from db.database import get_db_session
 from db.models import Registration, User
 
@@ -37,6 +37,13 @@ def register():
     email = str(data.get("email", "")).strip().lower()
     student_id = str(data.get("student_id", "")).strip().upper()
     password = data.get("password", "")
+
+    if FLASK_ENV == "production":
+        supplied_invite = str(data.get("invite_code", ""))
+        if not REGISTRATION_INVITE_CODE:
+            return jsonify({"error": "Registration is disabled until REGISTRATION_INVITE_CODE is configured."}), 503
+        if not supplied_invite or not hmac.compare_digest(supplied_invite, REGISTRATION_INVITE_CODE):
+            return jsonify({"error": "A valid registration invite code is required."}), 403
 
     if not name or len(name) > 120:
         return jsonify({"error": "Name is required and must be at most 120 characters."}), 400
