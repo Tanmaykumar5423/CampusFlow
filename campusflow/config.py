@@ -19,8 +19,13 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
-if FLASK_ENV == "production" and SECRET_KEY == "dev-secret-change-me":
-    raise RuntimeError("SECRET_KEY must be set to a strong secret in production.")
+if FLASK_ENV == "production":
+    if SECRET_KEY == "dev-secret-change-me" or len(SECRET_KEY) < 32:
+        raise RuntimeError("SECRET_KEY must contain at least 32 characters in production.")
+    if RATE_LIMIT_STORAGE_URL == "memory://":
+        raise RuntimeError("Configure a shared RATE_LIMIT_STORAGE_URL (for example Redis) in production.")
+    if not CORS_ORIGINS or any("localhost" in origin or "127.0.0.1" in origin for origin in CORS_ORIGINS):
+        raise RuntimeError("Set CORS_ORIGINS to the deployed frontend origin(s) in production.")
 
 # Ollama / LLM
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
