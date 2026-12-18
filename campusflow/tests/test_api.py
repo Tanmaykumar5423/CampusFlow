@@ -235,3 +235,15 @@ def test_state_changing_requests_reject_untrusted_origins(client):
     )
     assert response.status_code == 403
     assert response.get_json()["error"] == "Request origin is not allowed."
+
+
+def test_auth_and_chat_reject_non_object_json():
+    with app.test_client() as anonymous_client:
+        assert anonymous_client.post("/api/auth/register", json=[]).status_code == 400
+        assert anonymous_client.post("/api/auth/login", json=[]).status_code == 400
+
+
+def test_chat_rejects_non_object_json(client):
+    response = client.post("/api/chat", json=[])
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "A JSON object is required."
