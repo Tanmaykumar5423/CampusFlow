@@ -6,7 +6,8 @@ import json
 from unittest.mock import patch, MagicMock
 from app import app
 from db.database import get_db_session, init_db
-from db.models import Registration, Event
+from db.models import Registration, Event, User
+from werkzeug.security import generate_password_hash
 from datetime import datetime
 
 
@@ -14,6 +15,18 @@ from datetime import datetime
 def client():
     app.config["TESTING"] = True
     with app.test_client() as client:
+        response = client.post("/api/auth/register", json={
+            "name": "API Test Student",
+            "email": "api.student@example.edu",
+            "student_id": "STU_API",
+            "password": "test-password-123",
+        })
+        if response.status_code == 409:
+            response = client.post("/api/auth/login", json={
+                "email": "api.student@example.edu",
+                "password": "test-password-123",
+            })
+        assert response.status_code in (200, 201)
         yield client
 
 
@@ -84,7 +97,8 @@ def test_chat_endpoint(mock_graph, client):
         "student_id": "STU001",
         "student_name": "Test User",
         "message": "Hi",
-        "session_id": "test-session-123"
+        "session_id": "test-session-123",
+        "history": [{"role": "user", "content": "Hi"}]
     }
     
     response = client.post("/api/chat", json=payload)
@@ -93,6 +107,20 @@ def test_chat_endpoint(mock_graph, client):
     assert data["response"] == "Hello Student, how can I help you?"
     assert data["session_id"] == "test-session-123"
     assert "metadata" in data
+    messages = mock_graph.invoke.call_args.args[0]["messages"]
+    assert len(messages) == 1
+    assert messages[0].content == "Hi"
+
+
+def test_private_endpoints_require_auth():
+    with app.test_client() as anonymous_client:
+        assert anonymous_client.get("/api/registrations/STU_API").status_code == 401
+        assert anonymous_client.post("/api/chat", json={"message": "Hello"}).status_code == 401
+
+
+def test_student_cannot_read_another_students_registrations(client):
+    response = client.get("/api/registrations/STU_OTHER")
+    assert response.status_code == 403
 
 
 @patch("ingest.noticeboard_ingestor.ingest_notices")
@@ -101,9 +129,15 @@ def test_admin_ingest_endpoint(mock_ingest_emails, mock_ingest_notices, client):
     mock_ingest_notices.return_value = 3
     mock_ingest_emails.return_value = 2
     
-    response = client.post("/api/admin/ingest")
+    response = client.post("/api/admin/ingest", headers={"X-Admin-Token": "test-admin-token"})
     assert response.status_code == 200
     data = json.loads(response.data)
     assert data["status"] == "success"
     assert data["notices_ingested"] == 3
     assert data["emails_ingested"] == 2
+
+
+def test_admin_ingest_rejects_missing_token():
+    with app.test_client() as anonymous_client:
+        response = anonymous_client.post("/api/admin/ingest")
+        assert response.status_code == 403
