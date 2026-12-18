@@ -60,7 +60,7 @@ def log_request(response):
     app.logger.info(
         "%s %s %s %.1fms request_id=%s",
         request.method,
-        request.path,
+        request.url_rule.rule if request.url_rule else request.path,
         response.status_code,
         elapsed_ms,
         response.headers["X-Request-ID"],
