@@ -122,9 +122,6 @@ def upgrade():
 
 
 def downgrade():
-    bind = op.get_bind()
-    inspector = sa.inspect(bind)
-    for table in ("noticeboard_posts", "student_calendar", "email_digests",
-                  "registrations", "events", "users"):
-        if table in inspector.get_table_names():
-            op.drop_table(table)
+    # This revision is a compatibility baseline for both new and pre-existing
+    # installations. Dropping these tables could destroy legacy campus data.
+    pass
