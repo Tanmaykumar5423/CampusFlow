@@ -110,6 +110,7 @@ def test_chat_endpoint(mock_graph, client):
     messages = mock_graph.invoke.call_args.args[0]["messages"]
     assert len(messages) == 1
     assert messages[0].content == "Hi"
+    assert mock_graph.invoke.call_args.args[0]["student_id"] == "STU_API"
 
 
 def test_registered_password_is_stored_as_a_hash(client):
