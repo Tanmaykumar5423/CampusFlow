@@ -212,3 +212,15 @@ def test_admin_ingest_rejects_missing_token():
     with app.test_client() as anonymous_client:
         response = anonymous_client.post("/api/admin/ingest")
         assert response.status_code == 403
+
+
+
+def test_event_date_filter_rejects_invalid_input(client):
+    response = client.get("/api/events?date_from=not-a-date")
+    assert response.status_code == 400
+    assert "ISO-8601" in response.get_json()["error"]
+
+
+def test_chat_history_endpoint_rejects_unknown_session(client):
+    response = client.get("/api/chat/sessions/00000000-0000-0000-0000-000000000000/messages")
+    assert response.status_code == 404
