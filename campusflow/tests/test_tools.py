@@ -138,9 +138,17 @@ def test_register_event():
     result = register_event(student_id="STU_TEST", event_id="EVT100", confirm=False)
     assert "confirm=False" in result
     
-    # Test registering with confirm=True
-    result2 = register_event(student_id="STU_TEST", event_id="EVT100", confirm=True)
+    # The server independently blocks registration when a calendar conflict exists.
+    conflict_result = register_event(student_id="STU_TEST", event_id="EVT100", confirm=True)
+    assert "conflicts with your calendar" in conflict_result
+
+    # A student without a conflicting calendar entry can register.
+    result2 = register_event(student_id="STU_NEW", event_id="EVT100", confirm=True)
     assert "Successfully registered" in result2
+
+    # A duplicate request must not create another registration.
+    duplicate_result = register_event(student_id="STU_NEW", event_id="EVT100", confirm=True)
+    assert "already registered" in duplicate_result
     
     # Test registering for full capacity event
     result3 = register_event(student_id="STU_TEST", event_id="EVT200", confirm=True)
