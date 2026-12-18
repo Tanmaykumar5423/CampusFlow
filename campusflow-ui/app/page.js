@@ -108,7 +108,7 @@ export default function Page() {
   const loadDashboardData = async () => {
     setDashboardLoading(true);
     try {
-      const endpoints = ['notices', 'emails', 'events', 'calendar'];
+      const endpoints = ['notices?limit=100', 'emails?limit=100', 'events?limit=100', 'calendar'];
       const responses = await Promise.all(endpoints.map(endpoint =>
         fetch(API_URL + '/' + endpoint, { credentials: 'same-origin' })
       ));
