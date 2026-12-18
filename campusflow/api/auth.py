@@ -65,6 +65,7 @@ def require_auth(handler):
                 "student_id": user.student_id,
                 "name": user.name,
                 "email": user.email,
+                "initials": "".join(part[0] for part in user.name.split() if part).upper(),
             }
         finally:
             session.close()
