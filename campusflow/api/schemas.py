@@ -3,10 +3,9 @@ from typing import Optional, List, Dict, Any
 
 
 class ChatRequest(BaseModel):
-    student_id: str = Field(default="anonymous", description="Unique identifier for the student")
-    student_name: str = Field(default="Student", description="Name of the student")
     message: str = Field(..., min_length=1, description="The user message to send to the agent")
     session_id: Optional[str] = Field(default=None, description="Optional UUID session identifier")
+    history: List[Dict[str, str]] = Field(default_factory=list, description="Prior conversation messages; excludes the current message")
 
 
 class ChatResponse(BaseModel):
