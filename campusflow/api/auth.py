@@ -27,7 +27,7 @@ def set_session_cookie(response, token):
         max_age=SESSION_MAX_AGE_SECONDS,
         httponly=True,
         secure=current_app.config.get("SESSION_COOKIE_SECURE", False),
-        samesite="Lax",
+        samesite="Strict",
         path="/",
     )
     return response
