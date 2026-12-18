@@ -44,6 +44,10 @@ CORS(
 
 @app.before_request
 def attach_request_context():
+    origin = request.headers.get("Origin")
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and origin and origin not in CORS_ORIGINS:
+        return jsonify({"error": "Request origin is not allowed."}), 403
+
     supplied_id = request.headers.get("X-Request-ID", "")
     g.request_id = supplied_id if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", supplied_id) else str(uuid.uuid4())
     g.request_started_at = time.perf_counter()
