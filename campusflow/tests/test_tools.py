@@ -181,7 +181,10 @@ def test_search_noticeboard(mock_get_collection):
 def test_tools_node_overrides_model_supplied_student_id():
     from agent.nodes.tools_node import TOOL_REGISTRY
 
-    mock_register = MagicMock(return_value="registration result")
+    from unittest.mock import create_autospec
+    from agent.tools.register_tool import register_event
+
+    mock_register = create_autospec(register_event, return_value="registration result")
     state = {
         "selected_tool": "register_event",
         "tool_input": {
