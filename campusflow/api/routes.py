@@ -90,7 +90,13 @@ def login():
 @api_bp.route("/auth/me", methods=["GET"])
 @require_auth
 def auth_me():
-    return jsonify({"user": g.current_user})
+    user = g.current_user
+    return jsonify({"user": {
+        "studentId": user["student_id"],
+        "name": user["name"],
+        "email": user["email"],
+        "initials": user["initials"],
+    }})
 
 
 @api_bp.route("/auth/logout", methods=["POST"])
