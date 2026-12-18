@@ -2,7 +2,6 @@ import hmac
 import logging
 import re
 import uuid
-from functools import wraps
 
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
