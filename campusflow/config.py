@@ -9,6 +9,7 @@ FLASK_PORT = int(os.getenv("FLASK_PORT", 5050))
 FLASK_HOST = os.getenv("FLASK_HOST", "127.0.0.1")
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
 ADMIN_API_TOKEN = os.getenv("ADMIN_API_TOKEN", "")
+REGISTRATION_INVITE_CODE = os.getenv("REGISTRATION_INVITE_CODE", "")
 SESSION_MAX_AGE_SECONDS = int(os.getenv("SESSION_MAX_AGE_SECONDS", "43200"))
 CORS_ORIGINS = [
     origin.strip()
