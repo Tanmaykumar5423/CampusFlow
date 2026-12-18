@@ -71,25 +71,78 @@ export default function Page() {
   const [isTyping, setIsTyping] = useState(false);
   const [activeModel, setActiveModel] = useState('Ollama Local: Llama 3');
   const [registrations, setRegistrations] = useState([]);
+  const [notices, setNotices] = useState([]);
+  const [emails, setEmails] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [calendarEntries, setCalendarEntries] = useState([]);
+  const [chatSessionId, setChatSessionId] = useState(null);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
   const [expandedTraceIndex, setExpandedTraceIndex] = useState(null);
 
   const messagesEndRef = useRef(null);
 
-  // Helper to load chat history for a student
-  const loadChatHistory = (studentId) => {
-    if (typeof window === 'undefined') return;
-    const saved = localStorage.getItem(`campusflow_chat_${studentId}`);
-    if (saved) {
-      setChatMessages(JSON.parse(saved));
-    } else {
-      setChatMessages([
-        {
-          sender: 'agent',
-          text: `Hello! I am CampusFlow, your student assistant.\n\nHow can I help you today? You can ask me to:\n• Search noticeboards for announcements\n• Look up campus events and workshops\n• Check your class schedule for conflicts\n• Register you for upcoming events`
-        }
-      ]);
+  // Restore conversations from the authenticated student's server-side history.
+  const loadChatHistory = async () => {
+    try {
+      const sessionsResponse = await fetch(API_URL + '/chat/sessions', { credentials: 'same-origin' });
+      if (!sessionsResponse.ok) throw new Error('Unable to load conversations.');
+      const sessionsData = await sessionsResponse.json();
+      let activeSession = sessionsData.items && sessionsData.items[0];
+
+      if (!activeSession) {
+        const createResponse = await fetch(API_URL + '/chat/sessions', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        if (!createResponse.ok) throw new Error('Unable to create a conversation.');
+        activeSession = await createResponse.json();
+      }
+
+      setChatSessionId(activeSession.id);
+      const messagesResponse = await fetch(
+        API_URL + '/chat/sessions/' + activeSession.id + '/messages',
+        { credentials: 'same-origin' }
+      );
+      if (!messagesResponse.ok) throw new Error('Unable to load conversation messages.');
+      const messagesData = await messagesResponse.json();
+      const restored = (messagesData.items || []).map(message => ({
+        sender: message.role === 'user' ? 'student' : 'agent',
+        text: message.content,
+        metadata: message.metadata || undefined
+      }));
+      setChatMessages(restored.length ? restored : [{
+        sender: 'agent',
+        text: 'Hello! I am CampusFlow, your student assistant.\\n\\nHow can I help you today? You can ask me to:\\n• Search noticeboards for announcements\\n• Look up campus events and workshops\\n• Check your class schedule for conflicts\\n• Register you for upcoming events'
+      }]);
+    } catch (error) {
+      console.error('Failed to restore chat history', error);
     }
   };
+
+  const loadDashboardData = async () => {
+    setDashboardLoading(true);
+    try {
+      const endpoints = ['notices', 'emails', 'events', 'calendar'];
+      const responses = await Promise.all(endpoints.map(endpoint =>
+        fetch(API_URL + '/' + endpoint, { credentials: 'same-origin' })
+      ));
+      const payloads = await Promise.all(responses.map(async response => {
+        if (!response.ok) throw new Error('Unable to load campus dashboard data.');
+        return response.json();
+      }));
+      setNotices(payloads[0].items || []);
+      setEmails(payloads[1].items || []);
+      setEvents(payloads[2].items || []);
+      setCalendarEntries(payloads[3].items || []);
+    } catch (error) {
+      console.error('Failed to load live dashboard data', error);
+    } finally {
+      setDashboardLoading(false);
+    }
+  };
+
 
   // Restore the UI profile only after the server validates its HttpOnly session cookie.
   useEffect(() => {
@@ -100,11 +153,10 @@ export default function Page() {
         const data = await response.json();
         setCurrentUser(data.user);
         setView('dashboard');
-        loadChatHistory(data.user.studentId);
-        localStorage.setItem('campusflow_session', JSON.stringify(data.user));
+        loadChatHistory();
+        loadDashboardData();
       } catch {
-        localStorage.removeItem('campusflow_session');
-      }
+        }
     };
     restoreSession();
     fetchActiveModel();
@@ -114,6 +166,8 @@ export default function Page() {
   useEffect(() => {
     if (currentUser) {
       loadRegistrations();
+      loadDashboardData();
+      loadChatHistory();
     }
   }, [currentUser]);
 
@@ -163,10 +217,9 @@ export default function Page() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Sign in failed.');
-      localStorage.setItem('campusflow_session', JSON.stringify(data.user));
       setCurrentUser(data.user);
       setView('dashboard');
-      loadChatHistory(data.user.studentId);
+      loadChatHistory();
     } catch (error) {
       alert(error.message || 'Unable to sign in.');
     }
