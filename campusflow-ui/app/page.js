@@ -23,12 +23,6 @@ import {
 
 const API_URL = '/api';
 
-// Pre-registered mock students mapping
-const DEFAULT_PROFILES = [
-  { studentId: 'STU001', name: 'Arjun Mehta', email: 'arjun.mehta@gmail.com', initials: 'AM' },
-  { studentId: 'STU002', name: 'Priya Sharma', email: 'priya.sharma@gmail.com', initials: 'PS' }
-];
-
 // Timetable schedules
 const STUDENT_CALENDARS = {
   'STU001': [
@@ -61,7 +55,6 @@ export default function Page() {
   const [regPassword, setRegPassword] = useState('');
 
   // UI state
-  const [googleModalOpen, setGoogleModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('notices');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState(null); // Modal popup detail
@@ -97,25 +90,22 @@ export default function Page() {
     }
   };
 
-  // Initialize DB in localStorage on load
+  // Restore the UI profile only after the server validates its HttpOnly session cookie.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const storedUsers = localStorage.getItem('campusflow_users');
-      if (!storedUsers) {
-        localStorage.setItem('campusflow_users', JSON.stringify(DEFAULT_PROFILES.map(u => ({
-          ...u,
-          password: 'password123' // default password for preconfigured profiles
-        }))));
-      }
-      
-      const storedSession = localStorage.getItem('campusflow_session');
-      if (storedSession) {
-        const user = JSON.parse(storedSession);
-        setCurrentUser(user);
+    const restoreSession = async () => {
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, { credentials: 'same-origin' });
+        if (!response.ok) throw new Error('Session is not valid');
+        const data = await response.json();
+        setCurrentUser(data.user);
         setView('dashboard');
-        loadChatHistory(user.studentId);
+        loadChatHistory(data.user.studentId);
+        localStorage.setItem('campusflow_session', JSON.stringify(data.user));
+      } catch {
+        localStorage.removeItem('campusflow_session');
       }
-    }
+    };
+    restoreSession();
     fetchActiveModel();
   }, []);
 
@@ -146,7 +136,7 @@ export default function Page() {
   const loadRegistrations = async () => {
     if (!currentUser) return;
     try {
-      const response = await fetch(`${API_URL}/registrations/${currentUser.studentId}`);
+      const response = await fetch(`${API_URL}/registrations/${currentUser.studentId}`, { credentials: 'same-origin' });
       const data = await response.json();
       if (!data.error) {
         setRegistrations(data);
@@ -156,119 +146,80 @@ export default function Page() {
     }
   };
 
-  // Sign In submit
-  const handleSignIn = (e) => {
+  // Sign In submit: credentials are verified by the Flask backend.
+  const handleSignIn = async (e) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) {
-      alert('Please fill out all credentials.');
+      alert('Please enter your email and password.');
       return;
     }
-
-    const storedUsers = JSON.parse(localStorage.getItem('campusflow_users') || '[]');
-    const user = storedUsers.find(u => u.email.toLowerCase() === loginEmail.toLowerCase() && u.password === loginPassword);
-    
-    if (user) {
-      const sessionUser = {
-        studentId: user.studentId,
-        name: user.name,
-        email: user.email,
-        initials: user.name.split(' ').map(n => n[0]).join('')
-      };
-      localStorage.setItem('campusflow_session', JSON.stringify(sessionUser));
-      setCurrentUser(sessionUser);
+    try {
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Sign in failed.');
+      localStorage.setItem('campusflow_session', JSON.stringify(data.user));
+      setCurrentUser(data.user);
       setView('dashboard');
-      loadChatHistory(sessionUser.studentId);
-    } else {
-      alert('Invalid email or password.');
+      loadChatHistory(data.user.studentId);
+    } catch (error) {
+      alert(error.message || 'Unable to sign in.');
     }
   };
 
-  // Sign Up submit
-  const handleSignUp = (e) => {
+  // Sign Up submit: password hashing and uniqueness checks happen server-side.
+  const handleSignUp = async (e) => {
     e.preventDefault();
     if (!regName || !regEmail || !regStudentId || !regPassword) {
       alert('Please fill out all signup fields.');
       return;
     }
-
-    if (!regStudentId.startsWith('STU')) {
-      alert('Student ID must start with STU (e.g. STU003).');
-      return;
-    }
-
-    const storedUsers = JSON.parse(localStorage.getItem('campusflow_users') || '[]');
-    if (storedUsers.some(u => u.email.toLowerCase() === regEmail.toLowerCase())) {
-      alert('Email already registered.');
-      return;
-    }
-    if (storedUsers.some(u => u.studentId.toUpperCase() === regStudentId.toUpperCase())) {
-      alert('Student ID already registered.');
-      return;
-    }
-
-    const newUser = {
-      studentId: regStudentId.toUpperCase(),
-      name: regName,
-      email: regEmail,
-      password: regPassword,
-      initials: regName.split(' ').map(n => n[0]).join('')
-    };
-
-    storedUsers.push(newUser);
-    localStorage.setItem('campusflow_users', JSON.stringify(storedUsers));
-    
-    // Save active session
-    const sessionUser = {
-      studentId: newUser.studentId,
-      name: newUser.name,
-      email: newUser.email,
-      initials: newUser.initials
-    };
-    localStorage.setItem('campusflow_session', JSON.stringify(sessionUser));
-    setCurrentUser(sessionUser);
-    setView('dashboard');
-    loadChatHistory(sessionUser.studentId);
-  };
-
-  // Mock Google Authentication Select
-  const handleGoogleLogin = (profile) => {
-    const sessionUser = {
-      studentId: profile.studentId,
-      name: profile.name,
-      email: profile.email,
-      initials: profile.initials
-    };
-    
-    // Ensure this profile exists in local DB
-    const storedUsers = JSON.parse(localStorage.getItem('campusflow_users') || '[]');
-    if (!storedUsers.some(u => u.email === profile.email)) {
-      storedUsers.push({
-        ...profile,
-        password: 'password123'
+    try {
+      const response = await fetch(`${API_URL}/auth/register`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: regName,
+          email: regEmail,
+          student_id: regStudentId,
+          password: regPassword
+        })
       });
-      localStorage.setItem('campusflow_users', JSON.stringify(storedUsers));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Account creation failed.');
+      localStorage.setItem('campusflow_session', JSON.stringify(data.user));
+      setCurrentUser(data.user);
+      setView('dashboard');
+      loadChatHistory(data.user.studentId);
+    } catch (error) {
+      alert(error.message || 'Unable to create account.');
     }
-
-    localStorage.setItem('campusflow_session', JSON.stringify(sessionUser));
-    setCurrentUser(sessionUser);
-    setGoogleModalOpen(false);
-    setView('dashboard');
-    loadChatHistory(sessionUser.studentId);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('campusflow_session');
-    setCurrentUser(null);
-    setView('login');
-    setChatMessages([
-      {
-        sender: 'agent',
-        text: `Hello! I am CampusFlow, your student assistant.\n\nHow can I help you today? You can ask me to:\n• Search noticeboards for announcements\n• Look up campus events and workshops\n• Check your class schedule for conflicts\n• Register you for upcoming events`
-      }
-    ]);
-    // Reset login fields
-    setLoginEmail('');
-    setLoginPassword('');
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'same-origin'
+      });
+    } finally {
+      localStorage.removeItem('campusflow_session');
+      setCurrentUser(null);
+      setView('login');
+      setChatMessages([
+        {
+          sender: 'agent',
+          text: `Hello! I am CampusFlow, your student assistant.\n\nHow can I help you today? You can ask me to:\n• Search noticeboards for announcements\n• Look up campus events and workshops\n• Check your class schedule for conflicts\n• Register you for upcoming events`
+        }
+      ]);
+      setLoginEmail('');
+      setLoginPassword('');
+    }
   };
 
   const applySuggestion = (text) => {
@@ -295,17 +246,16 @@ export default function Page() {
 
     try {
       // Map chat messages to history array for backend
-      const historyPayload = updatedMessagesBefore.map(msg => ({
+      const historyPayload = updatedMessagesBefore.slice(0, -1).map(msg => ({
         role: msg.sender === 'student' ? 'user' : 'assistant',
         content: msg.text
       }));
 
       const response = await fetch(`${API_URL}/chat`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          student_id: currentUser.studentId,
-          student_name: currentUser.name,
           message: text,
           history: historyPayload
         })
@@ -475,24 +425,7 @@ export default function Page() {
 
             <form onSubmit={handleSignIn} className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Select Student Account</label>
-                <div className="relative flex items-center">
-                  <User className="absolute left-3 w-5 h-5 text-slate-500" />
-                  <select 
-                    className="w-full bg-slate-900/60 border border-white/5 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-200 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/30 transition-all cursor-pointer appearance-none"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                  >
-                    <option value="">-- Choose Profile to Sign In --</option>
-                    <option value="arjun.mehta@gmail.com">Arjun Mehta (STU001)</option>
-                    <option value="priya.sharma@gmail.com">Priya Sharma (STU002)</option>
-                  </select>
-                  <ChevronDown className="absolute right-3 w-4 h-4 text-slate-500 pointer-events-none" />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Or enter email manually</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Email Address</label>
                 <div className="relative flex items-center">
                   <Mail className="absolute left-3 w-5 h-5 text-slate-500" />
                   <input 
@@ -524,23 +457,6 @@ export default function Page() {
                 <ChevronRight className="w-4 h-4" />
               </button>
             </form>
-
-            <div className="relative flex py-1 items-center">
-              <div className="flex-grow border-t border-white/5"></div>
-              <span className="flex-shrink mx-4 text-[10px] text-slate-500 font-bold uppercase tracking-widest">Or Continue With</span>
-              <div className="flex-grow border-t border-white/5"></div>
-            </div>
-
-            <button 
-              type="button" 
-              onClick={() => setGoogleModalOpen(true)}
-              className="w-full bg-white/5 border border-white/5 hover:bg-white/10 text-slate-200 font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-3 cursor-pointer text-sm"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
-                <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.2-5.136 4.2A5.76 5.76 0 0 1 8.16 12.8a5.76 5.76 0 0 1 5.83-5.8 5.68 5.68 0 0 1 3.9 1.543l3.15-3.15A10.12 10.12 0 0 0 13.99 2 10.12 10.12 0 0 0 3.87 12.12a10.12 10.12 0 0 0 10.12 10.12c5.62 0 10.13-4.5 10.13-10.12 0-.64-.06-1.28-.18-1.84H12.24Z"/>
-              </svg>
-              <span>Continue with Google</span>
-            </button>
 
             <p className="text-center text-xs text-slate-500 mt-2">
               Don't have an account?{' '}
@@ -631,48 +547,6 @@ export default function Page() {
                 Sign In
               </button>
             </p>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== MOCK GOOGLE LOGIN DIALOG ==================== */}
-      {googleModalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-6 flex flex-col gap-5 shadow-2xl relative">
-            <button 
-              onClick={() => setGoogleModalOpen(false)}
-              className="absolute right-4 top-4 text-slate-500 hover:text-slate-200 text-sm cursor-pointer"
-            >
-              Cancel
-            </button>
-            <div className="flex flex-col items-center gap-2 text-center mt-2">
-              <svg className="w-8 h-8" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              <h3 className="font-extrabold text-slate-100 text-lg">Sign in with Google</h3>
-              <p className="text-xs text-slate-400">Choose an account linked to CampusFlow</p>
-            </div>
-            
-            <div className="flex flex-col gap-2.5">
-              {DEFAULT_PROFILES.map((p, idx) => (
-                <button 
-                  key={idx}
-                  onClick={() => handleGoogleLogin(p)}
-                  className="flex items-center gap-3 w-full p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-left cursor-pointer transition-all hover:scale-[1.01]"
-                >
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-400 to-violet-500 text-white font-bold flex items-center justify-center text-sm shadow">
-                    {p.initials}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-bold text-xs text-slate-200">{p.name}</span>
-                    <span className="text-[10px] text-slate-500">{p.email}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       )}
