@@ -716,16 +716,15 @@ export default function Page() {
                     </div>
                     
                     <div className="flex flex-col gap-1.5">
-                      <div 
-                        className={`rounded-2xl border p-3.5 text-sm leading-relaxed ${
+                      <div
+                        className={`rounded-2xl border p-3.5 text-sm leading-relaxed whitespace-pre-wrap ${
                           msg.sender === 'student'
                             ? 'bg-gradient-to-br from-sky-400/10 to-violet-500/5 border-sky-500/20 text-slate-200 rounded-tr-none'
                             : 'bg-slate-900/60 border-white/5 text-slate-300 rounded-tl-none'
                         }`}
-                        dangerouslySetInnerHTML={{
-                          __html: msg.text.replace(/\n/g, '<br />').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                        }}
-                      />
+                      >
+                        {msg.text}
+                      </div>
 
                       {/* Tracing execution details */}
                       {msg.metadata && msg.metadata.tools_used && msg.metadata.tools_used.length > 0 && (
