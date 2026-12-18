@@ -41,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-Next.js listens on `http://localhost:3000`.
+Next.js listens on `http://localhost:3000`. The Flask rewrite target defaults to `http://127.0.0.1:5050`; set `CAMPUSFLOW_API_URL` in `campusflow-ui/.env.local` when the backend runs at another origin (for example, another container or host).
 
 ## Backend configuration
 
@@ -116,7 +116,7 @@ cd campusflow
 gunicorn --workers 2 --bind 127.0.0.1:5050 app:app
 ```
 
-Place a TLS-terminating reverse proxy in front of Gunicorn and configure `SESSION_COOKIE_SECURE` through `FLASK_ENV=production`. Set all secrets in the deployment platform, never commit `.env`.
+Place a TLS-terminating reverse proxy in front of Gunicorn and configure `SESSION_COOKIE_SECURE` through `FLASK_ENV=production`. Set `CAMPUSFLOW_API_URL` to the backend's reachable internal origin in the frontend deployment. Set all secrets in the deployment platform, never commit `.env`.
 
 ## Current limitations
 
