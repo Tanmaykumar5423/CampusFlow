@@ -43,7 +43,6 @@ def require_auth(handler):
     def wrapped(*args, **kwargs):
         token = request.cookies.get(COOKIE_NAME)
         if not token:
-            if not token:
             return jsonify({"error": "Authentication required."}), 401
 
         try:
