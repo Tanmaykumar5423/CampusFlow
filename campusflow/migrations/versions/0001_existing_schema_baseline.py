@@ -23,14 +23,14 @@ def upgrade():
         op.create_table(
             "users",
             sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-            sa.Column("student_id", sa.String(length=50), nullable=False, unique=True),
+            sa.Column("student_id", sa.String(length=50), nullable=False),
             sa.Column("name", sa.String(length=120), nullable=False),
-            sa.Column("email", sa.String(length=255), nullable=False, unique=True),
+            sa.Column("email", sa.String(length=255), nullable=False),
             sa.Column("password_hash", sa.String(length=255), nullable=False),
             sa.Column("created_at", sa.DateTime(), nullable=False),
         )
-        op.create_index("ix_users_student_id", "users", ["student_id"])
-        op.create_index("ix_users_email", "users", ["email"])
+        op.create_index("ix_users_student_id", "users", ["student_id"], unique=True)
+        op.create_index("ix_users_email", "users", ["email"], unique=True)
 
     if "events" not in tables:
         op.create_table(
