@@ -200,7 +200,7 @@ def test_admin_ingest_endpoint(mock_ingest_emails, mock_ingest_notices, client):
     mock_ingest_notices.return_value = 3
     mock_ingest_emails.return_value = 2
     
-    response = client.post("/api/admin/ingest", headers={"X-Admin-Token": "test-admin-token"})
+    response = client.post("/api/admin/ingest", headers={"X-Admin-Token": os.environ["ADMIN_API_TOKEN"]})
     assert response.status_code == 200
     data = json.loads(response.data)
     assert data["status"] == "success"
