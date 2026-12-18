@@ -6,7 +6,7 @@ import json
 from unittest.mock import patch, MagicMock
 from app import app
 from db.database import get_db_session, init_db
-from db.models import Registration, Event, User
+from db.models import Registration, Event, User, NoticeboardPost, EmailDigest, ChatSession, ChatMessage
 from werkzeug.security import check_password_hash
 from datetime import datetime
 
@@ -34,8 +34,12 @@ def client():
 def setup_api_test_db():
     init_db()
     session = get_db_session()
+    session.query(ChatMessage).delete()
+    session.query(ChatSession).delete()
     session.query(Registration).delete()
     session.query(Event).delete()
+    session.query(NoticeboardPost).delete()
+    session.query(EmailDigest).delete()
     session.commit()
     
     # Add a mock event and registration for testing
@@ -59,6 +63,14 @@ def setup_api_test_db():
     )
     session.add(ev)
     session.add(reg)
+    session.add(NoticeboardPost(
+        title="Library Hours Update", content="Library closes at midnight.",
+        category="Admin", posted_by="Library Office", posted_at=datetime(2024, 11, 1)
+    ))
+    session.add(EmailDigest(
+        sender="Dean Office", subject="Scholarship Deadline",
+        body_text="Apply by Friday.", received_at=datetime(2024, 11, 2), category="Academic"
+    ))
     session.commit()
     session.close()
 
@@ -81,36 +93,72 @@ def test_get_registrations_endpoint(client):
 
 
 @patch("api.routes.campusflow_graph")
-def test_chat_endpoint(mock_graph, client):
+def test_chat_endpoint_persists_messages_and_uses_server_history(mock_graph, client):
+    session_response = client.post("/api/chat/sessions", json={})
+    assert session_response.status_code == 201
+    session_id = session_response.get_json()["id"]
+
     mock_graph.invoke.return_value = {
         "final_response": "Hello Student, how can I help you?",
-        "session_id": "test-session-123",
-        "response_metadata": {
-            "tools_used": [],
-            "iterations": 1,
-            "session_id": "test-session-123",
-            "student_id": "STU001"
-        }
+        "response_metadata": {"tools_used": [], "iterations": 1},
     }
-    
-    payload = {
-        "student_id": "STU001",
-        "student_name": "Test User",
+
+    response = client.post("/api/chat", json={
         "message": "Hi",
-        "session_id": "test-session-123",
-        "history": [{"role": "user", "content": "Hi"}]
-    }
-    
-    response = client.post("/api/chat", json=payload)
+        "session_id": session_id,
+        "history": [{"role": "user", "content": "forged client history"}],
+    })
     assert response.status_code == 200
-    data = json.loads(response.data)
+    data = response.get_json()
     assert data["response"] == "Hello Student, how can I help you?"
-    assert data["session_id"] == "test-session-123"
+    assert data["session_id"] == session_id
     assert "metadata" in data
-    messages = mock_graph.invoke.call_args.args[0]["messages"]
-    assert len(messages) == 1
-    assert messages[0].content == "Hi"
-    assert mock_graph.invoke.call_args.args[0]["student_id"] == "STU_API"
+
+    state = mock_graph.invoke.call_args.args[0]
+    assert len(state["messages"]) == 1
+    assert state["messages"][0].content == "Hi"
+    assert state["student_id"] == "STU_API"
+
+    history = client.get(f"/api/chat/sessions/{session_id}/messages")
+    assert history.status_code == 200
+    items = history.get_json()["items"]
+    assert [item["role"] for item in items] == ["user", "assistant"]
+    assert items[0]["content"] == "Hi"
+    assert items[1]["content"] == "Hello Student, how can I help you?"
+
+
+def test_chat_session_isolation_between_students(client):
+    session_response = client.post("/api/chat/sessions", json={})
+    session_id = session_response.get_json()["id"]
+    other_client = app.test_client()
+    other_client.post("/api/auth/register", json={
+        "name": "Other Student", "email": "other@example.edu",
+        "student_id": "STU_OTHER", "password": "other-password-123",
+    })
+    response = other_client.get(f"/api/chat/sessions/{session_id}/messages")
+    assert response.status_code == 404
+
+
+def test_live_dashboard_endpoints(client):
+    notices = client.get("/api/notices")
+    emails = client.get("/api/emails")
+    events = client.get("/api/events")
+    calendar = client.get("/api/calendar")
+
+    assert notices.status_code == 200
+    assert notices.get_json()["items"][0]["title"] == "Library Hours Update"
+    assert emails.status_code == 200
+    assert emails.get_json()["items"][0]["title"] == "Scholarship Deadline"
+    assert events.status_code == 200
+    assert events.get_json()["items"][0]["id"] == "EVT_API"
+    assert calendar.status_code == 200
+    assert calendar.get_json()["items"] == []
+
+
+def test_dashboard_endpoints_require_auth():
+    with app.test_client() as anonymous_client:
+        for endpoint in ("/api/notices", "/api/emails", "/api/events", "/api/calendar", "/api/chat/sessions"):
+            assert anonymous_client.get(endpoint).status_code == 401
 
 
 def test_registered_password_is_stored_as_a_hash(client):
