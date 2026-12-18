@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   GraduationCap, 
   Lock, 
@@ -67,7 +67,7 @@ export default function Page() {
   const messagesEndRef = useRef(null);
 
   // Restore conversations from the authenticated student's server-side history.
-  const loadChatHistory = async () => {
+  const loadChatHistory = useCallback(async () => {
     try {
       const sessionsResponse = await fetch(API_URL + '/chat/sessions', { credentials: 'same-origin' });
       if (!sessionsResponse.ok) throw new Error('Unable to load conversations.');
@@ -106,9 +106,10 @@ export default function Page() {
     } catch (error) {
       console.error('Failed to restore chat history', error);
     }
-  };
+  }, []);
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
+    await Promise.resolve();
     setDashboardLoading(true);
     try {
       const endpoints = ['notices?limit=100', 'emails?limit=100', 'events?limit=100', 'calendar'];
@@ -131,6 +132,31 @@ export default function Page() {
   };
 
 
+  const fetchActiveModel = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/health`);
+      const data = await response.json();
+      if (data.model_name) {
+        setActiveModel(`${data.llm_provider}: ${data.model_name}`);
+      }
+    } catch (err) {
+      console.error('Failed to retrieve model information', err);
+    }
+  }, []);
+
+  const loadRegistrations = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const response = await fetch(`${API_URL}/registrations/${currentUser.studentId}`, { credentials: 'same-origin' });
+      const data = await response.json();
+      if (!data.error) {
+        setRegistrations(data);
+      }
+    } catch (err) {
+      console.error('Failed to load registrations', err);
+    }
+  }, [currentUser]);
+
   // Restore the UI profile only after the server validates its HttpOnly session cookie.
   useEffect(() => {
     const restoreSession = async () => {
@@ -145,7 +171,7 @@ export default function Page() {
     };
     restoreSession();
     fetchActiveModel();
-  }, []);
+  }, [fetchActiveModel]);
 
   // Fetch registrations whenever user switches to dashboard
   useEffect(() => {
@@ -154,37 +180,12 @@ export default function Page() {
       loadDashboardData();
       loadChatHistory();
     }
-  }, [currentUser]);
+  }, [currentUser, loadRegistrations, loadDashboardData, loadChatHistory]);
 
   // Auto-scroll messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, isTyping]);
-
-  const fetchActiveModel = async () => {
-    try {
-      const response = await fetch(`${API_URL}/health`);
-      const data = await response.json();
-      if (data.model_name) {
-        setActiveModel(`${data.llm_provider}: ${data.model_name}`);
-      }
-    } catch (err) {
-      console.error('Failed to retrieve model information', err);
-    }
-  };
-
-  const loadRegistrations = async () => {
-    if (!currentUser) return;
-    try {
-      const response = await fetch(`${API_URL}/registrations/${currentUser.studentId}`, { credentials: 'same-origin' });
-      const data = await response.json();
-      if (!data.error) {
-        setRegistrations(data);
-      }
-    } catch (err) {
-      console.error('Failed to load registrations', err);
-    }
-  };
 
   // Sign In submit: credentials are verified by the Flask backend.
   const handleSignIn = async (e) => {
@@ -444,7 +445,7 @@ export default function Page() {
             </form>
 
             <p className="text-center text-xs text-slate-500 mt-2">
-              Don't have an account?{' '}
+              Don&apos;t have an account?{' '}
               <button onClick={() => setView('register')} className="text-sky-400 font-semibold hover:underline cursor-pointer">
                 Create one now
               </button>
@@ -781,7 +782,7 @@ export default function Page() {
                     Events this month
                   </button>
                   <button onClick={() => applySuggestion("Is there anything from the Dean's office this week?")} className="bg-white/5 border border-white/5 hover:bg-white/10 text-slate-300 text-xs px-3 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap">
-                    Dean's office announcements
+                    Dean&apos;s office announcements
                   </button>
                   <button onClick={() => applySuggestion('Register me for the IoT Workshop next Friday')} className="bg-white/5 border border-white/5 hover:bg-white/10 text-slate-300 text-xs px-3 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap">
                     Register for IoT Workshop
