@@ -1,5 +1,3 @@
-import chromadb
-from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 from config import CHROMA_PERSIST_DIR, CHROMA_COLLECTION_NAME
 
 _client     = None
@@ -10,6 +8,9 @@ def get_collection():
     global _client, _collection
     if _collection is not None:
         return _collection
+
+    import chromadb
+    from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 
     _client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
     embed_fn = SentenceTransformerEmbeddingFunction(

@@ -28,9 +28,10 @@ def tools_node(state: AgentState) -> AgentState:
         observation = f"[ERROR] Tool '{tool_name}' not found in registry."
     else:
         try:
-            # Inject student_id automatically for tools that need it and don't have it
+            # The authenticated API session is authoritative. Never let model-
+            # generated tool arguments select a different student's records.
             sig = inspect.signature(TOOL_REGISTRY[tool_name])
-            if "student_id" in sig.parameters and not tool_input.get("student_id"):
+            if "student_id" in sig.parameters:
                 tool_input["student_id"] = state.get("student_id")
 
             # Filter tool_input to only include parameters expected by the function signature

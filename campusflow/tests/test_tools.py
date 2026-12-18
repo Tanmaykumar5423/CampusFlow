@@ -6,6 +6,7 @@ from agent.tools.email_tool import search_emails
 from agent.tools.conflict_tool import check_conflicts
 from agent.tools.register_tool import register_event
 from agent.tools.noticeboard_tool import search_noticeboard
+from agent.nodes.tools_node import tools_node
 from db.database import get_db_session, init_db
 from db.models import Event, StudentCalendar, Registration, EmailDigest
 
@@ -138,9 +139,17 @@ def test_register_event():
     result = register_event(student_id="STU_TEST", event_id="EVT100", confirm=False)
     assert "confirm=False" in result
     
-    # Test registering with confirm=True
-    result2 = register_event(student_id="STU_TEST", event_id="EVT100", confirm=True)
+    # The server independently blocks registration when a calendar conflict exists.
+    conflict_result = register_event(student_id="STU_TEST", event_id="EVT100", confirm=True)
+    assert "conflicts with your calendar" in conflict_result
+
+    # A student without a conflicting calendar entry can register.
+    result2 = register_event(student_id="STU_NEW", event_id="EVT100", confirm=True)
     assert "Successfully registered" in result2
+
+    # A duplicate request must not create another registration.
+    duplicate_result = register_event(student_id="STU_NEW", event_id="EVT100", confirm=True)
+    assert "already registered" in duplicate_result
     
     # Test registering for full capacity event
     result3 = register_event(student_id="STU_TEST", event_id="EVT200", confirm=True)
@@ -166,3 +175,33 @@ def test_search_noticeboard(mock_get_collection):
     assert "Hostel Rules" in result
     assert "80.0% match" in result # 1 - 0.2 = 0.8
     assert "10:30 PM" in result
+
+
+
+def test_tools_node_overrides_model_supplied_student_id():
+    from agent.nodes.tools_node import TOOL_REGISTRY
+
+    from unittest.mock import create_autospec
+    from agent.tools.register_tool import register_event
+
+    mock_register = create_autospec(register_event, return_value="registration result")
+    state = {
+        "selected_tool": "register_event",
+        "tool_input": {
+            "student_id": "STU_ATTACKER",
+            "event_id": "EVT100",
+            "confirm": False,
+        },
+        "student_id": "STU_AUTHENTICATED",
+        "observations": [],
+    }
+
+    with patch.dict(TOOL_REGISTRY, {"register_event": mock_register}):
+        result = tools_node(state)
+
+    mock_register.assert_called_once_with(
+        student_id="STU_AUTHENTICATED",
+        event_id="EVT100",
+        confirm=False,
+    )
+    assert "registration result" in result["observations"][0]

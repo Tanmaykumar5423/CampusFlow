@@ -3,3 +3,6 @@ __pycache__/
 .env
 venv/
 campusflow.db
+*.sqlite
+*.sqlite3
+chroma_store/
