@@ -612,9 +612,9 @@ export default function Page() {
                   <div className="flex justify-between items-center text-xs font-bold text-slate-400">
                     <span className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-violet-400" />
-                      <span>FRIDAY, NOV 8TH</span>
+                      <span>YOUR CAMPUS CALENDAR</span>
                     </span>
-                    <span className="text-[10px] text-violet-400 font-bold uppercase tracking-wider">Timetable</span>
+                    <span className="text-[10px] text-violet-400 font-bold uppercase tracking-wider">Live schedule</span>
                   </div>
                   <div className="rounded-2xl border border-white/5 bg-white/10 p-3 flex flex-col gap-2.5">
                     {renderCalendarGrid()}
@@ -664,9 +664,24 @@ export default function Page() {
                   <Sparkles className="w-4 h-4" />
                   <span>AI Assistant Chat</span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500 bg-white/5 border border-white/5 px-2 py-1 rounded-md">
-                  {activeModel}
-                </span>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={async () => {
+                    const response = await fetch(API_URL + '/chat/sessions', {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({})
+                    });
+                    if (response.ok) {
+                      const session = await response.json();
+                      setChatSessionId(session.id);
+                      setChatMessages([]);
+                    }
+                  }} className="text-[10px] font-bold text-sky-400 hover:text-sky-300 border border-sky-500/20 rounded-md px-2 py-1">New chat</button>
+                  <span className="text-[10px] font-mono text-slate-500 bg-white/5 border border-white/5 px-2 py-1 rounded-md">
+                    {activeModel}
+                  </span>
+                </div>
               </div>
 
               {/* Chat Feed */}
@@ -815,7 +830,9 @@ export default function Page() {
                 </div>
 
                 <div className="flex flex-col gap-2.5 mt-1">
-                  {filteredItems().map((item, idx) => (
+                  {dashboardLoading ? (
+                    <div className="text-center text-xs text-slate-500 p-6"><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading live campus data...</div>
+                  ) : filteredItems().map((item, idx) => (
                     <div 
                       key={idx}
                       onClick={() => setSelectedItem(item)}
@@ -825,11 +842,11 @@ export default function Page() {
                       <p className="text-[11px] text-slate-400 leading-normal line-clamp-2">{item.desc}</p>
                       <div className="flex justify-between items-center text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1">
                         <span className="bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded px-2 py-0.5">{item.category}</span>
-                        <span>{item.date.split(',')[0]}</span>
+                        <span>{item.date ? new Date(item.date).toLocaleDateString() : 'Date unavailable'}</span>
                       </div>
                     </div>
                   ))}
-                  {filteredItems().length === 0 && (
+                  {!dashboardLoading && filteredItems().length === 0 && (
                     <div className="text-center text-xs text-slate-500 italic p-6">
                       No matching records found
                     </div>
