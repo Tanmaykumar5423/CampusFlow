@@ -1,10 +1,12 @@
 /** @type {import('next').NextConfig} */
+const backendUrl = process.env.CAMPUSFLOW_API_URL || 'http://127.0.0.1:5050';
+
 const nextConfig = {
   async rewrites() {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:5050/api/:path*',
+        destination: backendUrl + '/api/:path*',
       },
     ];
   },
