@@ -5,7 +5,7 @@ import re
 import uuid
 from datetime import datetime
 
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -49,6 +49,11 @@ def _parse_date(value, field_name):
     if not value:
         return None
     try:
+        if len(value) == 10:
+            parsed = datetime.strptime(value, "%Y-%m-%d")
+            if field_name == "date_to":
+                return parsed.replace(hour=23, minute=59, second=59, microsecond=999999)
+            return parsed
         return datetime.fromisoformat(value)
     except (TypeError, ValueError):
         raise ValueError(f"{field_name} must be an ISO-8601 date or datetime.")
@@ -237,6 +242,8 @@ def list_events():
             query = query.filter(Event.start_time <= date_to)
         if status == "open":
             query = query.filter(Event.registration_open.is_(True))
+        elif status == "closed":
+            query = query.filter(Event.registration_open.is_(False))
         events = query.order_by(Event.start_time.asc()).limit(
             _bounded_limit(request.args.get("limit"), maximum=100)
         ).all()
