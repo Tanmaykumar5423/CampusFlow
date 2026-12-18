@@ -1,207 +1,92 @@
-# 🎓 CampusFlow: Intelligent Student Information & Event Agent
+# CampusFlow Backend
 
-CampusFlow is an agentic AI assistant designed to streamline campus life for students. Built on **LangGraph**, it enables students to query official email digests, search semantic noticeboards, find events, check schedule conflicts, and register for events using natural language.
+The CampusFlow backend is a Flask API and LangGraph agent for campus notices, email digests, events, student schedules, registrations, and persistent AI conversations.
 
-CampusFlow supports local execution using **Ollama** as well as high-performance cloud processing through the **Groq API**.
+For the full product overview and deployment guide, see the [repository README](../README.md).
 
----
+## Architecture
 
-## 🏗️ System Architecture
+- Flask exposes authenticated JSON APIs under `/api`.
+- SQLAlchemy stores students, events, notices, email digests, calendar entries, registrations, chat sessions, and messages.
+- Alembic applies versioned database migrations at application startup.
+- LangGraph coordinates the reasoning and campus-data tools.
+- ChromaDB provides semantic noticeboard retrieval when the vector search tool is used.
+- The Next.js frontend accesses the API through its `/api/*` rewrite.
 
-CampusFlow uses a cyclic agent loop implemented via a [LangGraph](https://github.com/langchain-ai/langgraph) state machine.
+## Local setup
 
-```mermaid
-graph TD
-    Start([Start]) --> Input[input_node]
-    Input --> Reason[reason_node]
-    Reason --> Router{router_node}
-    
-    Router -- "next_action = tool_call" --> Tools[tools_node]
-    Tools --> Reason
-    
-    Router -- "next_action = respond" --> Respond[respond_node]
-    Respond --> End([END])
-    
-    subgraph Tools Executor
-        Tools --> EventTool[query_events]
-        Tools --> NoticeTool[search_noticeboard]
-        Tools --> EmailTool[search_emails]
-        Tools --> ConflictTool[check_conflicts]
-        Tools --> RegisterTool[register_event]
-    end
-```
-
-### Flow Lifecycle
-1. **[input_node](file:///C:/Users/dell/geminicli/campusflow/agent/nodes/input_node.py)**: Formats incoming messages and sets up initial student context.
-2. **[reason_node](file:///C:/Users/dell/geminicli/campusflow/agent/nodes/reason_node.py)**: Prompts the LLM to decide if it needs to query tools or reply directly.
-3. **[router_node](file:///C:/Users/dell/geminicli/campusflow/agent/nodes/router_node.py)**: Validates state and routes execution to either `tools_node` or `respond_node`.
-4. **[tools_node](file:///C:/Users/dell/geminicli/campusflow/agent/nodes/tools_node.py)**: Dynamically runs selected python tools, feeding observations back into the agent loop.
-5. **[respond_node](file:///C:/Users/dell/geminicli/campusflow/agent/nodes/respond_node.py)**: Synthesizes final results into a user-friendly answer.
-
----
-
-## 🛠️ Features & Integrated Tools
-
-CampusFlow integrates several agentic tools that query SQL databases and vector stores:
-
-| Tool Name | Class / Function Name | Data Store | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Noticeboard Search** | `search_noticeboard` | ChromaDB Vector Store | Performs semantic vector searches over campus notices using `all-MiniLM-L6-v2`. |
-| **Event Querier** | `query_events` | SQLite | Searches upcoming campus events with filters (keyword, date, category). |
-| **Schedule Conflict Checker** | `check_conflicts` | SQLite | Cross-checks event start/end times against the student's personal calendar. |
-| **Event Registrar** | `register_event` | SQLite | Registers students for events (requires explicit confirmation). |
-| **Official Email Searcher** | `search_emails` | SQLite | Searches through archived campus administrative emails. |
-
----
-
-## 📁 Repository Structure
-
-```
-campusflow/
-├── agent/                         # Core LangGraph Agent
-│   ├── nodes/                     # Stategraph Nodes
-│   │   ├── input_node.py          # Input parser
-│   │   ├── reason_node.py         # LLM prompt and parsing logic
-│   │   ├── respond_node.py        # Response compiler
-│   │   ├── router_node.py         # Loop router
-│   │   └── tools_node.py          # Agent tools execution mapper
-│   ├── tools/                     # Python Tools available to the Agent
-│   │   ├── conflict_tool.py       # Calendar conflict detection
-│   │   ├── email_tool.py          # Email archives searcher
-│   │   ├── event_tool.py          # Campus event query engine
-│   │   ├── noticeboard_tool.py    # Semantic noticeboard searches
-│   │   └── register_tool.py       # Event registration engine
-│   ├── graph.py                   # Graph compilation logic
-│   └── state.py                   # TypedDict state specification
-├── api/                           # Flask HTTP Server Routes
-│   ├── routes.py                  # API endpoints definition
-│   └── schemas.py                 # Request validation schemas
-├── data/                          # Seed & Sample Datasets
-│   ├── sample_emails.json         # Administrative emails seed data
-│   ├── sample_events.json         # Campus events seed data
-│   └── sample_notices.json        # Noticeboard seed data
-├── db/                            # SQLAlchemy ORM Database Setup
-│   ├── database.py                # Session initialization and seeding hook
-│   └── models.py                  # Declarative SQL models
-├── ingest/                        # Seeding & Ingestion Pipeline
-│   ├── email_ingestor.py          # Populates emails database
-│   └── noticeboard_ingestor.py    # Populates noticeboard posts & ChromaDB
-├── templates/                     # Frontend templates
-│   └── index.html                 # Chat GUI client
-├── tests/                         # Test Suite
-│   ├── test_agent.py              # Test suite for agent Graph execution
-│   ├── test_api.py                # Test suite for Flask API endpoints
-│   └── test_tools.py              # Test suite for Python tools
-├── app.py                         # Application Entry Point
-├── config.py                      # Global Environment Settings
-├── requirements.txt               # Dependencies list
-└── .env                           # Environment configurations
-```
-
----
-
-## 🚀 Getting Started
-
-### 1. Prerequisites
-- **Python 3.11+**
-- **Ollama** (for local LLM execution, optional if using Groq)
-
-### 2. Setup Virtual Environment
 ```bash
-# Clone the repository (or go to project folder)
-cd campusflow
-
-# Create and activate virtual environment
-python -m venv venv
-venv\Scripts\activate      # Windows
-source venv/bin/activate    # macOS/Linux
+python -m venv .venv
+# Activate the environment.
+python -m pip install -r requirements.txt
+cp .env.example .env
+python app.py
 ```
 
-### 3. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
+The API listens on `http://127.0.0.1:5050` by default. Configure the LLM provider in `.env`:
 
-### 4. Configure Environment Variables
-Create a `.env` file in the root directory (based on the sample `.env` configuration):
+- `LLM_PROVIDER=ollama` with `OLLAMA_BASE_URL` and `OLLAMA_MODEL`, or
+- `LLM_PROVIDER=groq` with `GROQ_API_KEY` and `GROQ_MODEL`.
 
-```ini
-# Application configuration
-FLASK_ENV=development
-FLASK_PORT=5050
-SECRET_KEY=your-secret-key-here
+See [`.env.example`](.env.example) for all supported settings.
 
-# LLM Selection ("groq" or "ollama")
-LLM_PROVIDER=groq
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-20b
+## Authentication and API contract
 
-# Local Ollama Configuration (Fallback)
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3
-OLLAMA_TEMPERATURE=0.2
+- `POST /api/auth/register`: accepts `name`, `email`, `student_id`, and `password`; production also requires `invite_code`.
+- `POST /api/auth/login`: verifies the stored password hash and issues a signed HttpOnly session cookie.
+- `GET /api/auth/me`: returns the current authenticated student's profile.
+- `POST /api/auth/logout`: clears the session cookie.
+- `GET /api/notices`, `/api/emails`, `/api/events`, `/api/calendar`: authenticated dashboard data.
+- `GET/POST /api/chat/sessions`: list or create the current student's chat sessions.
+- `GET /api/chat/sessions/{session_id}/messages`: read messages only from a session owned by the current student.
+- `POST /api/chat`: requires `message` and an owned `session_id`; the server loads prior conversation history from the database.
+- `GET /api/registrations/{student_id}`: only the authenticated student's registrations are returned.
+- `POST /api/admin/ingest`: requires the `X-Admin-Token` header and a configured `ADMIN_API_TOKEN`.
 
-# Database & Storage
-DATABASE_URL=sqlite:///campusflow.db
-CHROMA_PERSIST_DIR=./chroma_store
-CHROMA_COLLECTION_NAME=campus_notices
+The API ignores any client-supplied student identity for authenticated operations. Student identity comes from the validated server session.
 
-# Agent Settings
-MAX_ITERATIONS=10
-```
+The production invite code is a bootstrap gate, not institutional identity verification. Google OAuth/SSO, email verification, and password reset are not implemented yet.
 
-### 5. Ingest Sample Data
-Initialize SQLite database and seed the noticeboard (ChromaDB + SQLite) and events:
+## Ingestion
+
+Seed the bundled sample data manually during development:
+
 ```bash
 python -m ingest.noticeboard_ingestor
 python -m ingest.email_ingestor
 ```
 
-### 6. Run the Application
-Start the Flask web server:
+Noticeboard and email dashboard endpoints read the SQL database. Noticeboard semantic search uses the ChromaDB collection. The admin ingestion API is protected and disabled when `ADMIN_API_TOKEN` is not configured.
+
+## Database migrations
+
+Application startup calls `alembic upgrade head`.
+
+- `0001_existing_schema` is a compatibility baseline: it creates missing legacy tables on a new database, preserves tables from older installations, and ensures registration uniqueness.
+- `0002_chat_history` creates persistent chat session and message tables.
+- Existing SQLite databases should be backed up before deployment.
+- If duplicate `(student_id, event_id)` registrations exist, resolve them before starting; the migration deliberately fails rather than deleting data.
+- Inspect state with `alembic current`.
+- Generate future revisions with `alembic revision --autogenerate -m "describe change"`, then review and test the migration before deployment.
+
+## Tests
+
+Tests use a temporary SQLite file configured by `tests/conftest.py`, not the developer's configured database.
+
 ```bash
-python app.py
+python -m pytest -q
 ```
-Visit **`http://localhost:5050`** in your browser to interact with the CampusFlow assistant dashboard.
 
----
+The lightweight CI dependency set is in `requirements-ci.txt`. Full application/vector-search dependencies are in `requirements.txt`.
 
-## 🧪 Running Tests
-CampusFlow uses `pytest` for unit testing. To run tests, execute:
+## Production
+
+Use Gunicorn or another production WSGI server, HTTPS, a strong 32+ character `SECRET_KEY`, exact `CORS_ORIGINS`, `ADMIN_API_TOKEN`, `REGISTRATION_INVITE_CODE`, and a shared Redis-backed `RATE_LIMIT_STORAGE_URL`. Production startup rejects the development secret, localhost CORS origins, and in-memory rate-limit storage.
+
+Example:
+
 ```bash
-pytest
+gunicorn --workers 2 --bind 127.0.0.1:5050 app:app
 ```
 
----
-
-## 📡 API Endpoints
-
-### `POST /api/chat`
-Submit a user message to the agent loop.
-- **Request Body:**
-```json
-{
-  "student_id": "STU001",
-  "student_name": "Arjun Mehta",
-  "message": "Are there any events on Friday that clash with my lab?",
-  "session_id": "optional-uuid",
-  "history": []
-}
-```
-- **Response:**
-```json
-{
-  "response": "The 'IoT & Embedded Systems Workshop' on Friday, Nov 8th starts at 10:00. This is right after your Chemistry Lab ends at 09:50, so there is no clash!",
-  "session_id": "uuid-here",
-  "metadata": {}
-}
-```
-
-### `GET /api/registrations/<student_id>`
-Get all event registrations confirmed for a student.
-
-### `GET /api/health`
-Check service health and currently configured active LLM provider details.
-
-### `POST /api/admin/ingest`
-Manually trigger ingestion of events, noticeboard postings, and emails.
+Never commit `.env` or production secrets.
