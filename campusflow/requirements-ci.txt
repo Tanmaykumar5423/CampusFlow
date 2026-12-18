@@ -1,0 +1,17 @@
+# Minimal runtime dependencies required by API and unit tests.
+# Vector search and embedding packages are intentionally excluded because
+# tests mock the Chroma adapter; the full deployment requirements remain in
+# requirements.txt.
+flask==3.0.3
+flask-cors==4.0.0
+langgraph==0.1.19
+langchain==0.2.6
+langchain-ollama==0.1.1
+langchain-groq==0.1.5
+sqlalchemy==2.0.31
+python-dotenv==1.0.1
+pydantic==2.8.2
+pytest==8.2.2
+httpx==0.27.0
+alembic==1.13.2
+Flask-Limiter==3.8.0
