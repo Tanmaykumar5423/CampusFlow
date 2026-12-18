@@ -32,6 +32,8 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 app.config["RATELIMIT_STORAGE_URI"] = RATE_LIMIT_STORAGE_URL
 app.config["SESSION_COOKIE_SECURE"] = FLASK_ENV == "production"
 limiter.init_app(app)
+if FLASK_ENV == "testing":
+    app.config["RATELIMIT_ENABLED"] = False
 
 CORS(
     app,
