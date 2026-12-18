@@ -64,7 +64,9 @@ def _parse_date(value, field_name):
 def register():
     if not request.is_json:
         return jsonify({"error": "Content-Type must be application/json"}), 400
-    data = request.get_json() or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required."}), 400
     name = str(data.get("name", "")).strip()
     email = str(data.get("email", "")).strip().lower()
     student_id = str(data.get("student_id", "")).strip().upper()
@@ -110,7 +112,9 @@ def register():
 def login():
     if not request.is_json:
         return jsonify({"error": "Content-Type must be application/json"}), 400
-    data = request.get_json() or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required."}), 400
     email = str(data.get("email", "")).strip().lower()
     password = data.get("password", "")
     if not email or not isinstance(password, str) or not password:
@@ -376,7 +380,9 @@ def chat():
     if not request.is_json:
         return jsonify({"error": "Content-Type must be application/json"}), 400
 
-    data = request.get_json() or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required."}), 400
     message = data.get("message", "")
     if not isinstance(message, str):
         return jsonify({"error": "message must be a string"}), 400
