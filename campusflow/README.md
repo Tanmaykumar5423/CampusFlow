@@ -60,7 +60,7 @@ Noticeboard and email dashboard endpoints read the SQL database. Noticeboard sem
 
 ## Database migrations
 
-Application startup calls `alembic upgrade head`.
+Running `python app.py` applies `alembic upgrade head` before starting Flask. When using Gunicorn, run `python -m db.database` as a one-off release step before starting workers.
 
 - `0001_existing_schema` is a compatibility baseline: it creates missing legacy tables on a new database, preserves tables from older installations, and ensures registration uniqueness.
 - `0002_chat_history` creates persistent chat session and message tables.
@@ -86,6 +86,7 @@ Use Gunicorn or another production WSGI server, HTTPS, a strong 32+ character `S
 Example:
 
 ```bash
+python -m db.database
 gunicorn --workers 2 --bind 127.0.0.1:5050 app:app
 ```
 
