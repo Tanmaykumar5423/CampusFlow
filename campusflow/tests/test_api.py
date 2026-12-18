@@ -152,7 +152,7 @@ def test_live_dashboard_endpoints(client):
     assert events.status_code == 200
     assert events.get_json()["items"][0]["id"] == "EVT_API"
     assert calendar.status_code == 200
-    assert calendar.get_json()["items"] == []
+    assert [item["title"] for item in calendar.get_json()["items"]] == ["API Test Event"]
 
 
 def test_dashboard_endpoints_require_auth():
