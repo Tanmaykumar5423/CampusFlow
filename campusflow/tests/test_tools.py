@@ -6,6 +6,7 @@ from agent.tools.email_tool import search_emails
 from agent.tools.conflict_tool import check_conflicts
 from agent.tools.register_tool import register_event
 from agent.tools.noticeboard_tool import search_noticeboard
+from agent.nodes.tools_node import tools_node
 from db.database import get_db_session, init_db
 from db.models import Event, StudentCalendar, Registration, EmailDigest
 
@@ -174,3 +175,28 @@ def test_search_noticeboard(mock_get_collection):
     assert "Hostel Rules" in result
     assert "80.0% match" in result # 1 - 0.2 = 0.8
     assert "10:30 PM" in result
+
+
+
+@patch("agent.nodes.tools_node.register_event")
+def test_tools_node_overrides_model_supplied_student_id(mock_register):
+    mock_register.return_value = "registration result"
+    state = {
+        "selected_tool": "register_event",
+        "tool_input": {
+            "student_id": "STU_ATTACKER",
+            "event_id": "EVT100",
+            "confirm": False,
+        },
+        "student_id": "STU_AUTHENTICATED",
+        "observations": [],
+    }
+
+    result = tools_node(state)
+
+    mock_register.assert_called_once_with(
+        student_id="STU_AUTHENTICATED",
+        event_id="EVT100",
+        confirm=False,
+    )
+    assert "registration result" in result["observations"][0]
