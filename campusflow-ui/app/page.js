@@ -53,6 +53,7 @@ export default function Page() {
   const [regEmail, setRegEmail] = useState('');
   const [regStudentId, setRegStudentId] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regInviteCode, setRegInviteCode] = useState('');
 
   // UI state
   const [activeTab, setActiveTab] = useState('notices');
@@ -187,7 +188,8 @@ export default function Page() {
           name: regName,
           email: regEmail,
           student_id: regStudentId,
-          password: regPassword
+          password: regPassword,
+          invite_code: regInviteCode
         })
       });
       const data = await response.json();
@@ -207,6 +209,8 @@ export default function Page() {
         method: 'POST',
         credentials: 'same-origin'
       });
+    } catch (error) {
+      console.error('Sign out request failed', error);
     } finally {
       localStorage.removeItem('campusflow_session');
       setCurrentUser(null);
@@ -533,6 +537,18 @@ export default function Page() {
                     onChange={(e) => setRegPassword(e.target.value)}
                   />
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Registration Invite Code</label>
+                <input
+                  type="password"
+                  placeholder="Required in production"
+                  className="w-full bg-slate-900/40 border border-white/5 rounded-xl py-3 px-4 text-sm text-slate-200 outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/30 transition-all"
+                  value={regInviteCode}
+                  onChange={(e) => setRegInviteCode(e.target.value)}
+                />
+                <span className="text-[10px] text-slate-500">Your campus administrator will provide this code when production signup is enabled.</span>
               </div>
 
               <button type="submit" className="w-full bg-gradient-to-r from-sky-400 to-violet-500 text-white font-bold py-3.5 rounded-xl hover:scale-[1.01] transition-all flex items-center justify-center gap-2 cursor-pointer mt-2 text-sm">
