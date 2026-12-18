@@ -65,7 +65,6 @@ jobs:
         run: npm ci
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
       - name: Run ESLint
         run: npm run lint
       - name: Build production frontend
