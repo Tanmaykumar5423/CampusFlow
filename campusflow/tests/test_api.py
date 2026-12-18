@@ -7,7 +7,7 @@ from unittest.mock import patch, MagicMock
 from app import app
 from db.database import get_db_session, init_db
 from db.models import Registration, Event, User
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash
 from datetime import datetime
 
 
@@ -110,6 +110,28 @@ def test_chat_endpoint(mock_graph, client):
     messages = mock_graph.invoke.call_args.args[0]["messages"]
     assert len(messages) == 1
     assert messages[0].content == "Hi"
+
+
+def test_registered_password_is_stored_as_a_hash(client):
+    session = get_db_session()
+    try:
+        user = session.query(User).filter_by(email="api.student@example.edu").first()
+        assert user is not None
+        assert user.password_hash != "test-password-123"
+        assert check_password_hash(user.password_hash, "test-password-123")
+    finally:
+        session.close()
+
+
+def test_registration_rejects_short_password():
+    with app.test_client() as anonymous_client:
+        response = anonymous_client.post("/api/auth/register", json={
+            "name": "Weak Password User",
+            "email": "weak.password@example.edu",
+            "student_id": "STU_WEAK",
+            "password": "short",
+        })
+        assert response.status_code == 400
 
 
 def test_private_endpoints_require_auth():
