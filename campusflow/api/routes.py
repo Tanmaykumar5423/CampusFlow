@@ -317,6 +317,7 @@ def list_chat_sessions():
 
 @api_bp.route("/chat/sessions", methods=["POST"])
 @require_auth
+@limiter.limit("10 per minute")
 def create_chat_session():
     session = get_db_session()
     try:
