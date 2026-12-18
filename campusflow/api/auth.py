@@ -34,7 +34,7 @@ def set_session_cookie(response, token):
 
 
 def clear_session_cookie(response):
-    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="Lax")
+    response.delete_cookie(COOKIE_NAME, path="/", httponly=True, samesite="Strict")
     return response
 
 
@@ -43,10 +43,7 @@ def require_auth(handler):
     def wrapped(*args, **kwargs):
         token = request.cookies.get(COOKIE_NAME)
         if not token:
-            authorization = request.headers.get("Authorization", "")
-            if authorization.startswith("Bearer "):
-                token = authorization[7:].strip()
-        if not token:
+            if not token:
             return jsonify({"error": "Authentication required."}), 401
 
         try:
