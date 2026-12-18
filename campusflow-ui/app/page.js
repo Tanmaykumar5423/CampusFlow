@@ -634,8 +634,8 @@ export default function Page() {
                         <div 
                           key={idx}
                           onClick={() => setSelectedItem({
-                            title: `Event Registration: ${reg.event_id}`,
-                            content: `You are successfully registered for event ID: ${reg.event_id}. You can query this event in the chat to see details like venue, timing, and description.`,
+                            title: reg.event_title || `Event Registration: ${reg.event_id}`,
+                            content: `You are successfully registered for ${reg.event_title || reg.event_id}. Venue: ${reg.venue || 'To be announced'}. Scheduled: ${reg.start_time ? new Date(reg.start_time).toLocaleString() : 'To be announced'}.`,
                             author: 'Registrar',
                             category: reg.status.toUpperCase(),
                             date: `Registered on ${new Date(reg.registered_at).toLocaleDateString()}`
@@ -643,7 +643,7 @@ export default function Page() {
                           className="flex justify-between items-center border-l-2 border-emerald-400 bg-white/5 border border-white/5 p-3 rounded-xl cursor-pointer hover:bg-white/10 transition-all"
                         >
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-bold text-xs text-slate-200">{reg.event_id}</span>
+                            <span className="font-bold text-xs text-slate-200">{reg.event_title || reg.event_id}</span>
                             <span className="text-[10px] text-slate-500">{new Date(reg.registered_at).toLocaleDateString()}</span>
                           </div>
                           <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -813,6 +813,14 @@ export default function Page() {
                   }`}
                 >
                   Emails
+                </button>
+                <button
+                  onClick={() => setActiveTab('events')}
+                  className={`flex-1 py-4 text-center text-xs font-bold uppercase tracking-widest border-b-2 transition-all ${
+                    activeTab === 'events' ? 'border-sky-400 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Events
                 </button>
               </div>
 
