@@ -129,7 +129,7 @@ export default function Page() {
     } finally {
       setDashboardLoading(false);
     }
-  };
+  }, []);
 
 
   const fetchActiveModel = useCallback(async () => {
