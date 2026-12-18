@@ -23,22 +23,6 @@ import {
 
 const API_URL = '/api';
 
-// Timetable schedules
-const STUDENT_CALENDARS = {
-  'STU001': [
-    { time: '08:00 - 09:50', title: 'Chemistry Lab', type: 'lab' },
-    { time: '10:00 - 12:00', title: 'Free Slot', type: 'empty' },
-    { time: '13:00 - 14:30', title: 'Advanced Database Lecture', type: 'class' },
-    { time: '15:00 - 17:00', title: 'Free Slot', type: 'empty' }
-  ],
-  'STU002': [
-    { time: '08:00 - 09:50', title: 'Free Slot', type: 'empty' },
-    { time: '10:00 - 12:00', title: 'Free Slot', type: 'empty' },
-    { time: '13:00 - 14:30', title: 'Free Slot', type: 'empty' },
-    { time: '15:00 - 17:00', title: 'Free Slot', type: 'empty' }
-  ]
-};
-
 export default function Page() {
   // App views: 'login' | 'register' | 'dashboard'
   const [view, setView] = useState('login');
@@ -153,8 +137,6 @@ export default function Page() {
         const data = await response.json();
         setCurrentUser(data.user);
         setView('dashboard');
-        loadChatHistory();
-        loadDashboardData();
       } catch {
         }
     };
