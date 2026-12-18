@@ -60,6 +60,7 @@ export default function Page() {
   const [events, setEvents] = useState([]);
   const [calendarEntries, setCalendarEntries] = useState([]);
   const [chatSessionId, setChatSessionId] = useState(null);
+  const [chatSessions, setChatSessions] = useState([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [expandedTraceIndex, setExpandedTraceIndex] = useState(null);
 
@@ -71,6 +72,7 @@ export default function Page() {
       const sessionsResponse = await fetch(API_URL + '/chat/sessions', { credentials: 'same-origin' });
       if (!sessionsResponse.ok) throw new Error('Unable to load conversations.');
       const sessionsData = await sessionsResponse.json();
+      setChatSessions(sessionsData.items || []);
       let activeSession = sessionsData.items && sessionsData.items[0];
 
       if (!activeSession) {
@@ -82,6 +84,7 @@ export default function Page() {
         });
         if (!createResponse.ok) throw new Error('Unable to create a conversation.');
         activeSession = await createResponse.json();
+        setChatSessions([activeSession]);
       }
 
       setChatSessionId(activeSession.id);
@@ -247,6 +250,7 @@ export default function Page() {
     } finally {
       setCurrentUser(null);
       setChatSessionId(null);
+      setChatSessions([]);
       setRegistrations([]);
       setNotices([]);
       setEmails([]);
@@ -294,6 +298,7 @@ export default function Page() {
       const session = await sessionResponse.json();
       activeSessionId = session.id;
       setChatSessionId(activeSessionId);
+      setChatSessions(previous => [session, ...previous]);
     }
 
     const updatedMessagesBefore = [...chatMessages, { sender: 'student', text }];
@@ -650,6 +655,30 @@ export default function Page() {
                   <span>AI Assistant Chat</span>
                 </div>
                 <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Conversation history"
+                    value={chatSessionId || ''}
+                    onChange={async (event) => {
+                      const selectedId = event.target.value;
+                      setChatSessionId(selectedId);
+                      const response = await fetch(API_URL + '/chat/sessions/' + selectedId + '/messages', {
+                        credentials: 'same-origin'
+                      });
+                      if (response.ok) {
+                        const data = await response.json();
+                        setChatMessages((data.items || []).map(message => ({
+                          sender: message.role === 'user' ? 'student' : 'agent',
+                          text: message.content,
+                          metadata: message.metadata || undefined
+                        })));
+                      }
+                    }}
+                    className="max-w-[145px] bg-slate-900 border border-white/10 rounded-md px-2 py-1 text-[10px] text-slate-300"
+                  >
+                    {chatSessions.map(session => (
+                      <option key={session.id} value={session.id}>{session.title || 'Conversation'}</option>
+                    ))}
+                  </select>
                   <button type="button" onClick={async () => {
                     const response = await fetch(API_URL + '/chat/sessions', {
                       method: 'POST',
@@ -660,6 +689,7 @@ export default function Page() {
                     if (response.ok) {
                       const session = await response.json();
                       setChatSessionId(session.id);
+                      setChatSessions(previous => [session, ...previous]);
                       setChatMessages([]);
                     }
                   }} className="text-[10px] font-bold text-sky-400 hover:text-sky-300 border border-sky-500/20 rounded-md px-2 py-1">New chat</button>
