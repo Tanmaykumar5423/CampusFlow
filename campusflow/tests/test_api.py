@@ -224,3 +224,14 @@ def test_event_date_filter_rejects_invalid_input(client):
 def test_chat_history_endpoint_rejects_unknown_session(client):
     response = client.get("/api/chat/sessions/00000000-0000-0000-0000-000000000000/messages")
     assert response.status_code == 404
+
+
+
+def test_state_changing_requests_reject_untrusted_origins(client):
+    response = client.post(
+        "/api/chat/sessions",
+        json={},
+        headers={"Origin": "https://attacker.example"},
+    )
+    assert response.status_code == 403
+    assert response.get_json()["error"] == "Request origin is not allowed."
