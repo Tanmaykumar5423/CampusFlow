@@ -11,6 +11,8 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
 ADMIN_API_TOKEN = os.getenv("ADMIN_API_TOKEN", "")
 REGISTRATION_INVITE_CODE = os.getenv("REGISTRATION_INVITE_CODE", "")
 SESSION_MAX_AGE_SECONDS = int(os.getenv("SESSION_MAX_AGE_SECONDS", "43200"))
+RATE_LIMIT_STORAGE_URL = os.getenv("RATE_LIMIT_STORAGE_URL", "memory://")
+MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", str(1024 * 1024)))
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
