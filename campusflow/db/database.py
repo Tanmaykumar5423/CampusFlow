@@ -2,8 +2,14 @@ import os
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from config import DATABASE_URL
+
+
+engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
 def init_db():
@@ -17,13 +23,7 @@ def init_db():
 
 def get_db_session():
     """Returns a new database session. Caller must close()."""
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import sessionmaker
-
-    from config import DATABASE_URL
-
-    engine = create_engine(DATABASE_URL, echo=False)
-    return sessionmaker(bind=engine)()
+    return SessionLocal()
 
 
 if __name__ == "__main__":
