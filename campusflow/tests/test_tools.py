@@ -178,9 +178,10 @@ def test_search_noticeboard(mock_get_collection):
 
 
 
-@patch("agent.nodes.tools_node.register_event")
-def test_tools_node_overrides_model_supplied_student_id(mock_register):
-    mock_register.return_value = "registration result"
+def test_tools_node_overrides_model_supplied_student_id():
+    from agent.nodes.tools_node import TOOL_REGISTRY
+
+    mock_register = MagicMock(return_value="registration result")
     state = {
         "selected_tool": "register_event",
         "tool_input": {
@@ -192,7 +193,8 @@ def test_tools_node_overrides_model_supplied_student_id(mock_register):
         "observations": [],
     }
 
-    result = tools_node(state)
+    with patch.dict(TOOL_REGISTRY, {"register_event": mock_register}):
+        result = tools_node(state)
 
     mock_register.assert_called_once_with(
         student_id="STU_AUTHENTICATED",
