@@ -292,174 +292,112 @@ export default function Page() {
 
   const sendMessage = async () => {
     const text = inputMessage.trim();
-    if (!text || !currentUser) return;
+    if (!text || !currentUser || isTyping) return;
+
+    let activeSessionId = chatSessionId;
+    if (!activeSessionId) {
+      const sessionResponse = await fetch(API_URL + '/chat/sessions', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      if (!sessionResponse.ok) {
+        alert('Unable to start a chat. Please sign in again.');
+        return;
+      }
+      const session = await sessionResponse.json();
+      activeSessionId = session.id;
+      setChatSessionId(activeSessionId);
+    }
 
     const updatedMessagesBefore = [...chatMessages, { sender: 'student', text }];
     setChatMessages(updatedMessagesBefore);
-    localStorage.setItem(`campusflow_chat_${currentUser.studentId}`, JSON.stringify(updatedMessagesBefore));
-    
     setInputMessage('');
     setIsTyping(true);
 
     try {
-      // Map chat messages to history array for backend
-      const historyPayload = updatedMessagesBefore.slice(0, -1).map(msg => ({
-        role: msg.sender === 'student' ? 'user' : 'assistant',
-        content: msg.text
-      }));
-
-      const response = await fetch(`${API_URL}/chat`, {
+      const response = await fetch(API_URL + '/chat', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          history: historyPayload
-        })
+        body: JSON.stringify({ message: text, session_id: activeSessionId })
       });
-
-      setIsTyping(false);
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'CampusFlow could not answer.');
 
-      if (data.error) {
-        const updatedMessagesError = [...updatedMessagesBefore, {
-          sender: 'agent',
-          text: `Sorry, I encountered an error: ${data.error}`
-        }];
-        setChatMessages(updatedMessagesError);
-        localStorage.setItem(`campusflow_chat_${currentUser.studentId}`, JSON.stringify(updatedMessagesError));
-        return;
-      }
-
-      const updatedMessagesSuccess = [...updatedMessagesBefore, {
+      setChatMessages([...updatedMessagesBefore, {
         sender: 'agent',
         text: data.response,
         metadata: data.metadata
-      }];
-      setChatMessages(updatedMessagesSuccess);
-      localStorage.setItem(`campusflow_chat_${currentUser.studentId}`, JSON.stringify(updatedMessagesSuccess));
-
-      // Reload registrations to sync calendar
+      }]);
       loadRegistrations();
-
-    } catch (err) {
-      setIsTyping(false);
-      const updatedMessagesError = [...updatedMessagesBefore, {
+      loadDashboardData();
+    } catch (error) {
+      setChatMessages([...updatedMessagesBefore, {
         sender: 'agent',
-        text: "I'm sorry, but I failed to communicate with the CampusFlow service. Please check if the server is running."
-      }];
-      setChatMessages(updatedMessagesError);
-      localStorage.setItem(`campusflow_chat_${currentUser.studentId}`, JSON.stringify(updatedMessagesError));
+        text: 'Sorry, I encountered an error: ' + error.message
+      }]);
+    } finally {
+      setIsTyping(false);
     }
   };
 
-  // Schedule representation
+
+  // Render schedule entries returned by the authenticated calendar API.
   const renderCalendarGrid = () => {
-    const blocks = STUDENT_CALENDARS[currentUser?.studentId] || [
-      { time: '08:00 - 09:50', title: 'Free Slot', type: 'empty' },
-      { time: '10:00 - 12:00', title: 'Free Slot', type: 'empty' },
-      { time: '13:00 - 14:30', title: 'Free Slot', type: 'empty' },
-      { time: '15:00 - 17:00', title: 'Free Slot', type: 'empty' }
-    ];
+    if (calendarEntries.length === 0) {
+      return <p className="text-xs text-slate-500 italic py-3">No calendar entries yet. Your registered events will appear here.</p>;
+    }
 
-    return blocks.map((block, idx) => {
-      let blockType = block.type;
-      let blockTitle = block.title;
-
-      // If registered for IoT Workshop (EVT042), show in 10:00 slot
-      const isRegisteredForIoT = registrations.some(reg => reg.event_id === 'EVT042');
-      if (isRegisteredForIoT && block.time === '10:00 - 12:00') {
-        blockType = 'workshop-registered';
-        blockTitle = '⭐ Registered: IoT Workshop';
-      }
-
-      let typeClasses = 'border-slate-800 text-slate-400 hover:bg-white/5 cursor-pointer';
-      if (blockType === 'class') typeClasses = 'bg-sky-500/10 border-sky-500/30 text-sky-400 hover:bg-sky-500/15 cursor-pointer';
-      if (blockType === 'lab') typeClasses = 'bg-violet-500/10 border-violet-500/30 text-violet-400 hover:bg-violet-500/15 cursor-pointer';
-      if (blockType === 'workshop-registered') typeClasses = 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15 cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.1)]';
-      if (blockType === 'empty') typeClasses = 'border-dashed border-slate-800/80 text-slate-500 cursor-default';
+    return calendarEntries.map(entry => {
+      const start = entry.start_time ? new Date(entry.start_time) : null;
+      const end = entry.end_time ? new Date(entry.end_time) : null;
+      const dateLabel = start ? start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Date unavailable';
+      const timeLabel = start
+        ? start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
+          (end ? ' - ' + end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
+        : 'Time unavailable';
+      const isRegistered = entry.source === 'registration';
+      const classes = isRegistered
+        ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'
+        : 'bg-sky-500/10 border-sky-500/30 text-sky-400';
 
       return (
-        <div key={idx} className="grid grid-cols-[55px_1fr] gap-3 items-center min-h-[48px] py-1 border-b border-white/5 last:border-b-0">
-          <span className="font-mono text-[10px] text-slate-500 text-right">{block.time.split(' - ')[0]}</span>
-          <div 
-            className={`rounded-lg border p-2 text-xs font-semibold transition-all ${typeClasses}`}
-            onClick={() => {
-              if (blockType !== 'empty') {
-                setSelectedItem({
-                  title: blockTitle,
-                  content: `This is a scheduled ${blockType.toUpperCase()} block on your personal calendar spanning ${block.time}. Make sure you check this slot before registering for conflicting events.`,
-                  author: 'Registrar System',
-                  category: blockType.toUpperCase(),
-                  date: 'Academic Timetable'
-                });
-              }
-            }}
+        <div key={entry.id} className="grid grid-cols-[68px_1fr] gap-3 items-center min-h-[48px] py-1 border-b border-white/5 last:border-b-0">
+          <span className="font-mono text-[10px] text-slate-500 text-right">{timeLabel}</span>
+          <button
+            type="button"
+            className={`rounded-lg border p-2 text-left text-xs font-semibold transition-all ${classes}`}
+            onClick={() => setSelectedItem({
+              title: entry.title,
+              content: 'Scheduled on ' + dateLabel + '. This entry comes from your ' + entry.type.toLowerCase() + '.',
+              author: 'Your calendar',
+              category: entry.type,
+              date: dateLabel
+            })}
           >
-            {blockTitle}
-          </div>
+            <span className="block">{entry.title}</span>
+            <span className="block text-[10px] opacity-70">{dateLabel} · {entry.type}</span>
+          </button>
         </div>
       );
     });
   };
 
-  // Tab Filtering
-  const staticNotices = [
-    {
-      title: 'Placement Drive Registration Open',
-      desc: 'All final year students must register by Nov 15. Guidelines and company list details available...',
-      content: 'All final year students are requested to register for the upcoming Placement Drive by November 15th. Detailed guidelines, company lists, and interview formats are available at the placement cell office. Registration must be completed online.',
-      author: 'Placement Office',
-      category: 'Academic',
-      date: 'Nov 01, 2024'
-    },
-    {
-      title: 'New Library Timing Guidelines',
-      desc: 'Library open 8:00 AM to midnight on weekdays. Entry after 10 PM requires ID...',
-      content: 'Starting Monday, the Central Library will remain open from 8:00 AM to 12:00 midnight on weekdays. Entry after 10:00 PM requires scanning a valid Student ID card at the security turnstiles.',
-      author: 'Library Director',
-      category: 'Admin',
-      date: 'Nov 02, 2024'
-    },
-    {
-      title: 'Hostel Curfew Update',
-      desc: 'Curfew set at 10:30 PM. Late entries require warden\'s written approval...',
-      content: 'All hostel inmates must comply with the night curfew timings of 10:30 PM. Late entries due to labs or library sessions must be approved in writing by the Warden beforehand.',
-      author: 'Dean Student Affairs',
-      category: 'Admin',
-      date: 'Oct 28, 2024'
-    }
-  ];
-
-  const staticEmails = [
-    {
-      title: "Dean's Weekly Digest",
-      desc: 'Registration deadline for winter semester electives extended to November 10th...',
-      content: 'Dear Students, please note that the registration deadline for winter semester electives has been extended to November 10th. Make sure to complete your registration in the student portal. Also, respect curfew timings of 10:30 PM in hostels.',
-      author: "Dean's Office <dean@campus.edu>",
-      category: 'Admin',
-      date: 'Nov 03, 2024'
-    },
-    {
-      title: 'Cultural Festival & Food Stalls',
-      desc: 'Annual fest is next Saturday. Live bands and games starting at 12:00 PM...',
-      content: 'Hey everyone! The annual cultural fest is next Saturday. We will have food stalls, live bands, and games starting at 12:00 PM. Event registrations are free. Check it out!',
-      author: 'Student Council <council@campus.edu>',
-      category: 'Club',
-      date: 'Nov 04, 2024'
-    }
-  ];
-
+  // Filter API-backed notices, email digests, and campus events.
   const filteredItems = () => {
-    const list = activeTab === 'notices' ? staticNotices : staticEmails;
+    const list = activeTab === 'notices' ? notices : activeTab === 'emails' ? emails : events;
     if (!searchQuery.trim()) return list;
-    
-    return list.filter(item => 
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchQuery.toLowerCase())
+    const term = searchQuery.toLowerCase();
+    return list.filter(item =>
+      (item.title || '').toLowerCase().includes(term) ||
+      (item.content || '').toLowerCase().includes(term) ||
+      (item.category || '').toLowerCase().includes(term) ||
+      (item.author || '').toLowerCase().includes(term)
     );
   };
+
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#09090b]">
