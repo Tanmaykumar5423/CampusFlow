@@ -201,7 +201,6 @@ export default function Page() {
       if (!response.ok) throw new Error(data.error || 'Sign in failed.');
       setCurrentUser(data.user);
       setView('dashboard');
-      loadChatHistory();
     } catch (error) {
       alert(error.message || 'Unable to sign in.');
     }
@@ -229,10 +228,9 @@ export default function Page() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Account creation failed.');
-      localStorage.setItem('campusflow_session', JSON.stringify(data.user));
       setCurrentUser(data.user);
       setView('dashboard');
-      loadChatHistory(data.user.studentId);
+      
     } catch (error) {
       alert(error.message || 'Unable to create account.');
     }
@@ -247,8 +245,13 @@ export default function Page() {
     } catch (error) {
       console.error('Sign out request failed', error);
     } finally {
-      localStorage.removeItem('campusflow_session');
       setCurrentUser(null);
+      setChatSessionId(null);
+      setRegistrations([]);
+      setNotices([]);
+      setEmails([]);
+      setEvents([]);
+      setCalendarEntries([]);
       setView('login');
       setChatMessages([
         {
